@@ -4,6 +4,7 @@ import { and, desc, eq, gt, isNull } from 'drizzle-orm';
 import { db } from '../db/client.js';
 import { driverProfiles, otpCodes, users } from '../db/schema.js';
 import { generateOtp, normalizePhone } from '../lib/phone.js';
+import { sendSms } from '../lib/sms.js';
 import { authenticate } from '../auth-guard.js';
 import { env } from '../env.js';
 
@@ -31,9 +32,10 @@ export async function authRoutes(app: FastifyInstance) {
     }
 
     const code = generateOtp();
+    const otpId = randomUUID();
     db.insert(otpCodes)
       .values({
-        id: randomUUID(),
+        id: otpId,
         phone,
         code,
         expiresAt: new Date(now.getTime() + OTP_TTL_MS),
@@ -41,10 +43,16 @@ export async function authRoutes(app: FastifyInstance) {
       })
       .run();
 
-    app.log.info(`OTP for ${phone}: ${code}`);
+    try {
+      await sendSms(phone, `رمز التحقق لتطبيق تكسي نسائي: ${code} (صالح 5 دقائق)`);
+    } catch (err) {
+      app.log.error(err);
+      db.delete(otpCodes).where(eq(otpCodes.id, otpId)).run();
+      return reply.code(502).send({ error: 'تعذر إرسال رسالة التحقق الآن، حاولي بعد قليل' });
+    }
 
-    // في التطوير نعيد الرمز مباشرة (لا توجد رسائل SMS بعد)
-    return { ok: true, devCode: env.isDev ? code : undefined };
+    // في التطوير فقط (طباعة الرمز في السجل) نعيده للواجهة
+    return { ok: true, devCode: env.isDev && env.smsProvider === 'console' ? code : undefined };
   });
 
   // التحقق من الرمز وتسجيل الدخول / إنشاء الحساب

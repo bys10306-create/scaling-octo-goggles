@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { BrandHeader, GoldButton } from '../components/BrandHeader';
@@ -13,7 +13,9 @@ import {
   haversineKm,
   REPORT_REASONS,
   RIDE_STATUS_LABELS,
+  type GeoSearchResult,
   type Ride,
+  type RouteInfo,
 } from '../types';
 
 type LatLng = { lat: number; lng: number };
@@ -42,13 +44,21 @@ export default function CustomerHome() {
   const [notifyOn, setNotifyOn] = useState(
     typeof Notification !== 'undefined' && Notification.permission === 'granted',
   );
+  const [searchQ, setSearchQ] = useState('');
+  const [searchResults, setSearchResults] = useState<GeoSearchResult[]>([]);
+  const [searchErr, setSearchErr] = useState('');
+  const [route, setRoute] = useState<RouteInfo | null>(null);
 
   useEffect(() => {
     api<Ride[]>('/rides/mine')
       .then((rows) => {
         setHistory(rows);
         const active = rows.find((r) => ACTIVE_STATUSES.includes(r.status));
-        if (active) setRide(active);
+        if (active) {
+          setRide(active);
+          setPickup({ lat: active.pickupLat, lng: active.pickupLng });
+          setDropoff({ lat: active.dropoffLat, lng: active.dropoffLng });
+        }
       })
       .catch(() => {});
 
@@ -71,9 +81,57 @@ export default function CustomerHome() {
 
   const estimate = useMemo(() => {
     if (!pickup || !dropoff) return null;
-    const km = haversineKm(pickup.lat, pickup.lng, dropoff.lat, dropoff.lng);
-    return { km: Math.round(km * 100) / 100, fare: estimateFare(km) };
+    const km = route?.distanceKm ?? haversineKm(pickup.lat, pickup.lng, dropoff.lat, dropoff.lng);
+    return {
+      km: Math.round(km * 100) / 100,
+      fare: estimateFare(km),
+      durationMin: route?.durationMin ?? null,
+    };
+  }, [pickup, dropoff, route]);
+
+  // المسار الفعلي على الطرق بين الانطلاق والوجهة
+  useEffect(() => {
+    if (!pickup || !dropoff) {
+      setRoute(null);
+      return;
+    }
+    let alive = true;
+    api<RouteInfo>(
+      `/geo/route?fromLat=${pickup.lat}&fromLng=${pickup.lng}&toLat=${dropoff.lat}&toLng=${dropoff.lng}`,
+    )
+      .then((r) => {
+        if (alive) setRoute(r);
+      })
+      .catch(() => {
+        if (alive) setRoute(null);
+      });
+    return () => {
+      alive = false;
+    };
   }, [pickup, dropoff]);
+
+  async function searchAddress(e: FormEvent) {
+    e.preventDefault();
+    setSearchErr('');
+    try {
+      setSearchResults(await api<GeoSearchResult[]>(`/geo/search?q=${encodeURIComponent(searchQ.trim())}`));
+    } catch (err) {
+      setSearchErr((err as Error).message);
+      setSearchResults([]);
+    }
+  }
+
+  function pickSearchResult(r: GeoSearchResult) {
+    if (picker === 'pickup') {
+      setPickup({ lat: r.lat, lng: r.lng });
+      setPicker('dropoff');
+    } else {
+      setDropoff({ lat: r.lat, lng: r.lng });
+      setPicker('pickup');
+    }
+    setSearchResults([]);
+    setSearchQ('');
+  }
 
   function handleMapClick(lat: number, lng: number) {
     if (ride) return;
@@ -243,11 +301,44 @@ export default function CustomerHome() {
         }
       />
 
+      <div className="rounded-2xl border border-gold/20 bg-white p-3 shadow-gold-card">
+        <form onSubmit={searchAddress} className="flex gap-2">
+          <input
+            value={searchQ}
+            onChange={(e) => setSearchQ(e.target.value)}
+            placeholder={picker === 'pickup' ? '🔍 ابحثي عن مكان الانطلاق...' : '🔍 ابحثي عن الوجهة...'}
+            className="flex-1 rounded-xl border border-[#e5dec9] bg-ivory px-3 py-2 text-sm text-charcoal outline-none focus:border-gold"
+          />
+          <button
+            disabled={searchQ.trim().length < 3}
+            className="rounded-xl bg-gradient-to-l from-gold to-gold-dark px-4 text-sm font-bold text-white disabled:opacity-50"
+          >
+            بحث
+          </button>
+        </form>
+        {searchErr && <p className="mt-2 text-center text-xs font-semibold text-red-600">{searchErr}</p>}
+        {searchResults.length > 0 && (
+          <ul className="mt-2 max-h-44 divide-y divide-gold/10 overflow-y-auto rounded-xl border border-gold/20">
+            {searchResults.map((r, i) => (
+              <li key={i}>
+                <button
+                  onClick={() => pickSearchResult(r)}
+                  className="w-full px-3 py-2 text-right text-xs text-charcoal transition hover:bg-ivory"
+                >
+                  {r.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
       <div className="overflow-hidden rounded-[28px] bg-white shadow-gold-card">
         <MapView
           pickup={pickup}
           dropoff={dropoff}
           driver={driverPos}
+          route={route?.geometry ?? null}
           onMapClick={handleMapClick}
           className="h-64 w-full sm:h-72"
         />
@@ -291,7 +382,9 @@ export default function CustomerHome() {
             <div className="rounded-3xl border border-gold/20 bg-white p-4 shadow-gold-card">
               <div className="flex justify-between text-sm text-muted">
                 <span>المسافة التقديرية</span>
-                <span>{estimate.km} كم</span>
+                <span>
+                  {estimate.km} كم{estimate.durationMin ? ` · ~${estimate.durationMin} دقيقة` : ''}
+                </span>
               </div>
               <div className="mt-1 flex justify-between font-bold text-charcoal">
                 <span>السعر التقديري</span>

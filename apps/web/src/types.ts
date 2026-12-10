@@ -203,3 +203,15 @@ export type TrackInfo = {
   fareIqd: number;
   createdAt: string;
 };
+
+export type RouteInfo = {
+  distanceKm: number;
+  durationMin: number;
+  geometry: [number, number][];
+};
+
+export type GeoSearchResult = {
+  label: string;
+  lat: number;
+  lng: number;
+};

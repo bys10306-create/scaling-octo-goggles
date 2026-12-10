@@ -4,7 +4,7 @@ import { and, desc, eq, inArray } from 'drizzle-orm';
 import { db } from '../db/client.js';
 import { driverProfiles, rideEvents, rides } from '../db/schema.js';
 import { authenticate, requireRole } from '../auth-guard.js';
-import { haversineKm } from '../lib/geo.js';
+import { roadRoute } from '../lib/routing.js';
 import { env } from '../env.js';
 import { getIo } from '../realtime.js';
 
@@ -52,7 +52,9 @@ export async function rideRoutes(app: FastifyInstance) {
       .all();
     if (existing) return reply.code(409).send({ error: 'لديك رحلة نشطة بالفعل', ride: existing });
 
-    const distanceKm = Math.round(haversineKm(pLat, pLng, dLat, dLng) * 100) / 100;
+    // المسافة الفعلية على الطرق (مع الرجوع لخط مستقيم عند تعذر الخدمة)
+    const route = await roadRoute(pLat, pLng, dLat, dLng);
+    const distanceKm = route.distanceKm;
     const fareIqd = Math.max(env.baseFare, Math.round((env.baseFare + env.perKm * distanceKm) / 250) * 250);
     const now = new Date();
 

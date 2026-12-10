@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { api, getToken } from '../api';
 import { useAuth } from '../auth';
 import { BrandHeader, GoldButton } from '../components/BrandHeader';
+import { MapView } from '../components/MapView';
 import { alertUser, ensureNotificationPermission } from '../lib/notify';
 import { connectSocket, disconnectSocket, getSocket } from '../socket';
 import {
@@ -15,6 +16,7 @@ import {
   type DriverDocument,
   type DriverProfile,
   type Ride,
+  type RouteInfo,
 } from '../types';
 
 const VERIFICATION_LABELS = {
@@ -55,6 +57,27 @@ export default function DriverHome() {
   );
 
   const watchRef = useRef<number | null>(null);
+  const [rideRoute, setRideRoute] = useState<RouteInfo | null>(null);
+
+  useEffect(() => {
+    if (!activeRide) {
+      setRideRoute(null);
+      return;
+    }
+    let alive = true;
+    api<RouteInfo>(
+      `/geo/route?fromLat=${activeRide.pickupLat}&fromLng=${activeRide.pickupLng}&toLat=${activeRide.dropoffLat}&toLng=${activeRide.dropoffLng}`,
+    )
+      .then((r) => {
+        if (alive) setRideRoute(r);
+      })
+      .catch(() => {
+        if (alive) setRideRoute(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [activeRide?.id]);
 
   useEffect(() => {
     setProfile(driverProfile);
@@ -421,6 +444,32 @@ export default function DriverHome() {
             <span className="font-display text-sm font-black text-gold-dark">{formatIqd(activeRide.fareIqd)}</span>
           </div>
           <p className="mt-1 text-xs text-muted">المسافة: {activeRide.distanceKm} كم · الدفع نقداً من العميلة</p>
+          <div className="mt-3 overflow-hidden rounded-xl border border-gold/20">
+            <MapView
+              pickup={{ lat: activeRide.pickupLat, lng: activeRide.pickupLng }}
+              dropoff={{ lat: activeRide.dropoffLat, lng: activeRide.dropoffLng }}
+              route={rideRoute?.geometry ?? null}
+              className="h-44 w-full"
+            />
+          </div>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <a
+              href={`https://www.google.com/maps/dir/?api=1&destination=${activeRide.pickupLat},${activeRide.pickupLng}&travelmode=driving`}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-xl border border-gold/40 bg-champagne py-2 text-center text-xs font-bold text-gold-deep"
+            >
+              🧭 ملاحة إلى الانطلاق
+            </a>
+            <a
+              href={`https://www.google.com/maps/dir/?api=1&destination=${activeRide.dropoffLat},${activeRide.dropoffLng}&travelmode=driving`}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-xl border border-gold/40 bg-champagne py-2 text-center text-xs font-bold text-gold-deep"
+            >
+              🧭 ملاحة إلى الوجهة
+            </a>
+          </div>
           <div className="mt-3 grid grid-cols-2 gap-2">
             {activeRide.status === 'accepted' && (
               <button onClick={() => updateStatus('arrived')} disabled={busy} className="col-span-2 rounded-xl bg-blue-600 py-2.5 font-bold text-white disabled:opacity-50">

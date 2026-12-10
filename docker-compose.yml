@@ -1,0 +1,22 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    environment:
+      # غيّر هذه القيم في الإنتاج
+      JWT_SECRET: change-me-in-production
+      ADMIN_PHONE: "07700000000"
+      # SMS: console | twilio | http
+      SMS_PROVIDER: console
+      # TWILIO_SID: ""
+      # TWILIO_TOKEN: ""
+      # TWILIO_FROM: ""
+    volumes:
+      - taxi-data:/app/apps/api/data
+      - taxi-uploads:/app/apps/api/uploads
+
+volumes:
+  taxi-data:
+  taxi-uploads:

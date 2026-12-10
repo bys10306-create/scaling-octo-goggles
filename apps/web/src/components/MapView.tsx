@@ -10,6 +10,7 @@ type Props = {
   dropoff?: LatLng | null;
   driver?: LatLng | null;
   stops?: { lat: number; lng: number; label?: string | null }[];
+  route?: [number, number][] | null;
   onMapClick?: (lat: number, lng: number) => void;
   className?: string;
 };
@@ -17,13 +18,14 @@ type Props = {
 const LABELS = { pickup: 'الانطلاق', dropoff: 'الوجهة', driver: 'السائقة' } as const;
 const COLORS = { pickup: '#16a34a', dropoff: '#dc2626', driver: '#2563eb' } as const;
 
-export function MapView({ pickup, dropoff, driver, stops, onMapClick, className }: Props) {
+export function MapView({ pickup, dropoff, driver, stops, route, onMapClick, className }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const clickRef = useRef(onMapClick);
   clickRef.current = onMapClick;
   const markersRef = useRef<Partial<Record<'pickup' | 'dropoff' | 'driver', L.CircleMarker>>>({});
   const stopMarkersRef = useRef<L.CircleMarker[]>([]);
+  const routeLineRef = useRef<L.Polyline | null>(null);
   const stopsRef = useRef(stops);
   stopsRef.current = stops;
 
@@ -40,6 +42,7 @@ export function MapView({ pickup, dropoff, driver, stops, onMapClick, className 
       map.remove();
       mapRef.current = null;
       markersRef.current = {};
+      routeLineRef.current = null;
     };
   }, []);
 
@@ -74,6 +77,25 @@ export function MapView({ pickup, dropoff, driver, stops, onMapClick, className 
     setMarker('dropoff', dropoff);
     setMarker('driver', driver);
   }, [pickup, dropoff, driver]);
+
+  // خط السير
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (routeLineRef.current) {
+      routeLineRef.current.remove();
+      routeLineRef.current = null;
+    }
+    if (route && route.length > 1) {
+      routeLineRef.current = L.polyline(route, {
+        color: '#c59b27',
+        weight: 4,
+        opacity: 0.85,
+        dashArray: '6 8',
+      }).addTo(map);
+      map.fitBounds(L.latLngBounds(route), { padding: [24, 24] });
+    }
+  }, [route]);
 
   // محطات خط النقل الشهري
   useEffect(() => {

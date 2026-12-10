@@ -4,6 +4,8 @@ import Login from './pages/Login';
 import CustomerHome from './pages/CustomerHome';
 import DriverHome from './pages/DriverHome';
 import AdminHome from './pages/AdminHome';
+import CustomerLines from './pages/CustomerLines';
+import DriverLines from './pages/DriverLines';
 
 function RequireAuth() {
   const { user, loading } = useAuth();
@@ -26,7 +28,9 @@ export default function App() {
       <Route element={<RequireAuth />}>
         <Route path="/" element={<HomeRedirect />} />
         <Route path="/customer" element={<CustomerHome />} />
+        <Route path="/customer/lines" element={<CustomerLines />} />
         <Route path="/driver" element={<DriverHome />} />
+        <Route path="/driver/lines" element={<DriverLines />} />
         <Route path="/admin" element={<AdminHome />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

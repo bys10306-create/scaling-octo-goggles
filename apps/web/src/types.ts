@@ -75,3 +75,65 @@ export function estimateFare(km: number): number {
 export function formatIqd(value: number): string {
   return `${value.toLocaleString('en-US')} د.ع`;
 }
+
+// ─── خطوط النقل الشهري ───────────────────────────────────────────────
+
+export type LineAudience = 'students' | 'employees' | 'both';
+
+export type LineStop = {
+  id: string;
+  lineId: string;
+  sortOrder: number;
+  label: string | null;
+  lat: number;
+  lng: number;
+};
+
+export type TransportLine = {
+  id: string;
+  driverId: string;
+  title: string;
+  audience: LineAudience;
+  description: string | null;
+  capacity: number;
+  monthlyFeeIqd: number;
+  departureTime: string;
+  days: string;
+  status: 'active' | 'suspended';
+  createdAt: string;
+};
+
+export type LineWithSeats = TransportLine & {
+  month: string;
+  stops: LineStop[];
+  seatsTaken: number;
+  seatsLeft: number;
+};
+
+export type LineSubscription = {
+  id: string;
+  lineId: string;
+  customerId: string;
+  month: string;
+  status: 'active' | 'cancelled';
+  paymentStatus: 'unpaid' | 'paid';
+  createdAt: string;
+};
+
+export type MySubscription = LineSubscription & {
+  lineTitle: string;
+  lineTime: string;
+  lineFee: number;
+};
+
+export const LINE_AUDIENCE_LABELS: Record<LineAudience, string> = {
+  students: 'طالبات',
+  employees: 'موظفات',
+  both: 'طالبات وموظفات',
+};
+
+export function formatMonth(month: string): string {
+  const date = new Date(`${month}-01T00:00:00`);
+  if (Number.isNaN(date.getTime())) return month;
+  return date.toLocaleDateString('ar-IQ', { month: 'long', year: 'numeric' });
+}

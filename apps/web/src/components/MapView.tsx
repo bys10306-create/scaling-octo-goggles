@@ -9,6 +9,7 @@ type Props = {
   pickup?: LatLng | null;
   dropoff?: LatLng | null;
   driver?: LatLng | null;
+  stops?: { lat: number; lng: number; label?: string | null }[];
   onMapClick?: (lat: number, lng: number) => void;
   className?: string;
 };
@@ -16,12 +17,15 @@ type Props = {
 const LABELS = { pickup: 'الانطلاق', dropoff: 'الوجهة', driver: 'السائقة' } as const;
 const COLORS = { pickup: '#16a34a', dropoff: '#dc2626', driver: '#2563eb' } as const;
 
-export function MapView({ pickup, dropoff, driver, onMapClick, className }: Props) {
+export function MapView({ pickup, dropoff, driver, stops, onMapClick, className }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const clickRef = useRef(onMapClick);
   clickRef.current = onMapClick;
   const markersRef = useRef<Partial<Record<'pickup' | 'dropoff' | 'driver', L.CircleMarker>>>({});
+  const stopMarkersRef = useRef<L.CircleMarker[]>([]);
+  const stopsRef = useRef(stops);
+  stopsRef.current = stops;
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -70,6 +74,23 @@ export function MapView({ pickup, dropoff, driver, onMapClick, className }: Prop
     setMarker('dropoff', dropoff);
     setMarker('driver', driver);
   }, [pickup, dropoff, driver]);
+
+  // محطات خط النقل الشهري
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    stopMarkersRef.current.forEach((m) => m.remove());
+    stopMarkersRef.current = (stopsRef.current ?? []).map((s, i) =>
+      L.circleMarker([s.lat, s.lng], {
+        radius: 8,
+        color: '#7c3aed',
+        fillColor: '#7c3aed',
+        fillOpacity: 0.8,
+      })
+        .addTo(map)
+        .bindTooltip(`محطة ${i + 1}${s.label ? `: ${s.label}` : ''}`),
+    );
+  }, [stops]);
 
   return <div ref={containerRef} className={className ?? 'h-72 w-full rounded-xl'} />;
 }

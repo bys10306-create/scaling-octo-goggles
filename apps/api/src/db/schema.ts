@@ -64,3 +64,38 @@ export const rideEvents = sqliteTable('ride_events', {
   lng: real('lng'),
   createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
 });
+
+// ─── خطوط النقل الشهري ───────────────────────────────────────────────
+
+export const transportLines = sqliteTable('transport_lines', {
+  id: text('id').primaryKey(),
+  driverId: text('driver_id').notNull().references(() => users.id),
+  title: text('title').notNull(),
+  audience: text('audience', { enum: ['students', 'employees', 'both'] }).notNull().default('both'),
+  description: text('description'),
+  capacity: integer('capacity').notNull().default(4),
+  monthlyFeeIqd: integer('monthly_fee_iqd').notNull(),
+  departureTime: text('departure_time').notNull(), // "07:30"
+  days: text('days').notNull().default('الأحد - الخميس'),
+  status: text('status', { enum: ['active', 'suspended'] }).notNull().default('active'),
+  createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+});
+
+export const lineStops = sqliteTable('line_stops', {
+  id: text('id').primaryKey(),
+  lineId: text('line_id').notNull().references(() => transportLines.id),
+  sortOrder: integer('sort_order').notNull(),
+  label: text('label'),
+  lat: real('lat').notNull(),
+  lng: real('lng').notNull(),
+});
+
+export const lineSubscriptions = sqliteTable('line_subscriptions', {
+  id: text('id').primaryKey(),
+  lineId: text('line_id').notNull().references(() => transportLines.id),
+  customerId: text('customer_id').notNull().references(() => users.id),
+  month: text('month').notNull(), // 'YYYY-MM'
+  status: text('status', { enum: ['active', 'cancelled'] }).notNull().default('active'),
+  paymentStatus: text('payment_status', { enum: ['unpaid', 'paid'] }).notNull().default('unpaid'),
+  createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+});

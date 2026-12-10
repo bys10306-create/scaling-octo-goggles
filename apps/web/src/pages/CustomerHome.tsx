@@ -131,6 +131,13 @@ export default function CustomerHome() {
         </button>
       </header>
 
+      <button
+        onClick={() => navigate('/customer/lines')}
+        className="rounded-2xl bg-white p-3 text-sm font-semibold text-violet-700 shadow-sm transition hover:bg-violet-50"
+      >
+        🚌 النقل الشهري للطالبات والموظفات
+      </button>
+
       <MapView
         pickup={pickup}
         dropoff={dropoff}

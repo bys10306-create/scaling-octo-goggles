@@ -6,6 +6,7 @@ import { env } from './env.js';
 import { authRoutes } from './routes/auth.js';
 import { rideRoutes } from './routes/rides.js';
 import { driverRoutes } from './routes/drivers.js';
+import { lineRoutes } from './routes/lines.js';
 import { setupRealtime } from './realtime.js';
 
 const app = Fastify({ logger: true });
@@ -16,6 +17,7 @@ await app.register(jwt, { secret: env.jwtSecret });
 await app.register(authRoutes, { prefix: '/api/auth' });
 await app.register(rideRoutes, { prefix: '/api/rides' });
 await app.register(driverRoutes, { prefix: '/api/drivers' });
+await app.register(lineRoutes, { prefix: '/api/lines' });
 
 app.get('/api/health', async () => ({ ok: true, name: 'women-taxi-api' }));
 

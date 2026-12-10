@@ -188,6 +188,13 @@ export default function DriverHome() {
         </button>
       </header>
 
+      <button
+        onClick={() => navigate('/driver/lines')}
+        className="rounded-2xl bg-white p-3 text-sm font-semibold text-violet-700 shadow-sm transition hover:bg-violet-50"
+      >
+        🚌 إدارة خطوط النقل الشهري
+      </button>
+
       {profile && (
         <div
           className={`rounded-2xl p-3 text-sm ${

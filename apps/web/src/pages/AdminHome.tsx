@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../auth';
-import { formatIqd, RIDE_STATUS_LABELS, type Ride } from '../types';
+import { formatIqd, LINE_AUDIENCE_LABELS, RIDE_STATUS_LABELS, type Ride } from '../types';
 
 type PendingDriver = {
   userId: string;
@@ -14,20 +14,38 @@ type PendingDriver = {
   plateNo: string | null;
 };
 
+type AdminLine = {
+  id: string;
+  title: string;
+  audience: 'students' | 'employees' | 'both';
+  capacity: number;
+  monthlyFeeIqd: number;
+  departureTime: string;
+  status: 'active' | 'suspended';
+  driverPhone: string;
+  seatsTaken: number;
+};
+
 export default function AdminHome() {
   const { signOut } = useAuth();
   const navigate = useNavigate();
   const [pending, setPending] = useState<PendingDriver[]>([]);
   const [rides, setRides] = useState<Ride[]>([]);
+  const [lines, setLines] = useState<AdminLine[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   async function load() {
     setLoading(true);
     try {
-      const [p, r] = await Promise.all([api<PendingDriver[]>('/drivers/pending'), api<Ride[]>('/rides/mine')]);
+      const [p, r, l] = await Promise.all([
+        api<PendingDriver[]>('/drivers/pending'),
+        api<Ride[]>('/rides/mine'),
+        api<AdminLine[]>('/lines/all'),
+      ]);
       setPending(p);
       setRides(r);
+      setLines(l);
     } catch (err) {
       setError((err as Error).message);
     }
@@ -42,6 +60,19 @@ export default function AdminHome() {
     setError('');
     try {
       await api(`/drivers/${userId}/verify`, { method: 'POST', body: { approve } });
+      await load();
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+
+  async function toggleLine(line: AdminLine) {
+    setError('');
+    try {
+      await api(`/lines/${line.id}/status`, {
+        method: 'POST',
+        body: { status: line.status === 'active' ? 'suspended' : 'active' },
+      });
       await load();
     } catch (err) {
       setError((err as Error).message);
@@ -94,6 +125,46 @@ export default function AdminHome() {
                       رفض
                     </button>
                   </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="rounded-2xl bg-white p-4 shadow-sm">
+        <h2 className="mb-3 font-bold text-slate-800">خطوط النقل الشهري ({lines.length})</h2>
+        {loading ? (
+          <p className="text-sm text-slate-400">جاري التحميل...</p>
+        ) : lines.length === 0 ? (
+          <p className="text-sm text-slate-400">لا توجد خطوط بعد.</p>
+        ) : (
+          <ul className="space-y-2">
+            {lines.map((l) => (
+              <li key={l.id} className="rounded-xl border border-slate-100 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                  <div className="text-slate-700">
+                    <p className="font-semibold">
+                      {l.title}{' '}
+                      <span className="text-xs font-normal text-violet-700">
+                        ({LINE_AUDIENCE_LABELS[l.audience]})
+                      </span>
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      سائقة: <span dir="ltr">{l.driverPhone}</span> · 🕐 {l.departureTime} ·{' '}
+                      {formatIqd(l.monthlyFeeIqd)} · {l.seatsTaken}/{l.capacity} مقعد
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => toggleLine(l)}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-bold ${
+                      l.status === 'active'
+                        ? 'border border-red-200 text-red-600'
+                        : 'bg-emerald-600 text-white'
+                    }`}
+                  >
+                    {l.status === 'active' ? 'إيقاف' : 'تفعيل'}
+                  </button>
                 </div>
               </li>
             ))}

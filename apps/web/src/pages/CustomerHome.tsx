@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { BrandHeader, GoldButton } from '../components/BrandHeader';
+import { InstallApp } from '../components/InstallApp';
 import { MapView } from '../components/MapView';
 import { connectSocket, disconnectSocket } from '../socket';
 import {
@@ -190,8 +191,13 @@ export default function CustomerHome() {
   }
 
   return (
-    <div className="mx-auto flex min-h-full max-w-lg flex-col gap-4 p-4 pb-8">
-      <BrandHeader roleLabel="حساب عميلة" />
+    <div className="mx-auto flex min-h-full max-w-lg flex-col gap-4 p-4 pb-8 md:max-w-xl">
+      <BrandHeader
+        roleLabel="حساب عميلة"
+        right={
+          <InstallApp className="rounded-lg border border-gold/40 bg-champagne px-2 py-1 text-[11px] font-bold text-gold-deep" />
+        }
+      />
 
       <div className="overflow-hidden rounded-[28px] bg-white shadow-gold-card">
         <MapView
@@ -199,7 +205,7 @@ export default function CustomerHome() {
           dropoff={dropoff}
           driver={driverPos}
           onMapClick={handleMapClick}
-          className="h-64 w-full"
+          className="h-64 w-full sm:h-72"
         />
       </div>
 

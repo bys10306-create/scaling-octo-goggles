@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../auth';
+import { InstallApp } from '../components/InstallApp';
 import type { Role, User } from '../types';
 
 export default function Login() {
@@ -166,6 +167,10 @@ export default function Login() {
         )}
 
         {error && <p className="mt-3 text-center text-sm font-semibold text-red-600">{error}</p>}
+
+        <div className="mt-5 flex justify-center">
+          <InstallApp className="flex items-center gap-1.5 rounded-full border border-gold/40 bg-champagne px-4 py-1.5 text-xs font-bold text-gold-deep" />
+        </div>
       </div>
     </div>
   );

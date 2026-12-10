@@ -114,7 +114,7 @@ export default function DriverLines() {
     'w-full rounded-xl border border-[#e5dec9] bg-ivory px-4 py-2.5 text-charcoal outline-none transition focus:border-gold';
 
   return (
-    <div className="mx-auto flex min-h-full max-w-lg flex-col gap-4 p-4 pb-8">
+    <div className="mx-auto flex min-h-full max-w-lg flex-col gap-4 p-4 pb-8 md:max-w-3xl">
       <BrandHeader
         roleLabel="حساب سائقة"
         right={

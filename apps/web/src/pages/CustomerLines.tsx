@@ -73,7 +73,7 @@ export default function CustomerLines() {
   }
 
   return (
-    <div className="mx-auto flex min-h-full max-w-lg flex-col gap-4 p-4 pb-8">
+    <div className="mx-auto flex min-h-full max-w-lg flex-col gap-4 p-4 pb-8 md:max-w-3xl">
       <BrandHeader
         roleLabel="حساب عميلة"
         right={

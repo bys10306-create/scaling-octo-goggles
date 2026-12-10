@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { api } from '../api';
+import { api, getToken } from '../api';
 import { useAuth } from '../auth';
 import { BrandHeader, GoldButton } from '../components/BrandHeader';
 import { connectSocket, disconnectSocket, getSocket } from '../socket';
 import {
   ACTIVE_STATUSES,
+  DOC_LABELS,
+  DOC_TYPES,
   formatIqd,
+  REPORT_REASONS,
   RIDE_STATUS_LABELS,
+  type DriverDocument,
   type DriverProfile,
   type Ride,
 } from '../types';
@@ -32,6 +36,14 @@ export default function DriverHome() {
   const [vehicleColor, setVehicleColor] = useState('');
   const [plateNo, setPlateNo] = useState('');
   const [licenseNo, setLicenseNo] = useState('');
+
+  const [docs, setDocs] = useState<DriverDocument[]>([]);
+  const [sosConfirm, setSosConfirm] = useState(false);
+  const [sosSent, setSosSent] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportReason, setReportReason] = useState(REPORT_REASONS[0]);
+  const [reportDetails, setReportDetails] = useState('');
+  const [reportDone, setReportDone] = useState(false);
 
   const watchRef = useRef<number | null>(null);
 
@@ -78,6 +90,7 @@ export default function DriverHome() {
         if (active) setActiveRide(active);
       })
       .catch(() => {});
+    api<DriverDocument[]>('/documents/mine').then(setDocs).catch(() => {});
   }, [profile?.userId, profile?.verificationStatus]);
 
   // إرسال موقع السائقة أثناء الرحلة النشطة
@@ -162,11 +175,80 @@ export default function DriverHome() {
         body: { status, reason: status === 'cancelled' ? 'ألغت السائقة الرحلة' : undefined },
       });
       setActiveRide(ACTIVE_STATUSES.includes(r.status) ? r : null);
-      if (r.status === 'completed' || r.status === 'cancelled') await refresh();
+      if (r.status === 'completed' || r.status === 'cancelled') {
+        setSosConfirm(false);
+        setSosSent(false);
+        setReportOpen(false);
+        setReportDone(false);
+        await refresh();
+      }
     } catch (err) {
       setError((err as Error).message);
     }
     setBusy(false);
+  }
+
+  async function uploadDoc(type: DriverDocument['type'], file: File) {
+    setError('');
+    try {
+      const form = new FormData();
+      form.append('type', type);
+      form.append('file', file);
+      const res = await fetch('/api/documents', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${getToken()}` },
+        body: form,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error((data as { error?: string }).error ?? 'فشل رفع المستند');
+      setDocs(await api<DriverDocument[]>('/documents/mine'));
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+
+  function currentPosition(): Promise<{ lat?: number; lng?: number }> {
+    return new Promise((resolve) => {
+      if (!navigator.geolocation) return resolve({});
+      navigator.geolocation.getCurrentPosition(
+        (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+        () => resolve({}),
+        { timeout: 5000 },
+      );
+    });
+  }
+
+  async function sendSos() {
+    if (!activeRide) return;
+    setError('');
+    try {
+      const pos = await currentPosition();
+      await api('/safety/sos', { method: 'POST', body: { rideId: activeRide.id, ...pos } });
+      setSosConfirm(false);
+      setSosSent(true);
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+
+  async function sendReport() {
+    if (!activeRide) return;
+    setError('');
+    try {
+      await api('/safety/reports', {
+        method: 'POST',
+        body: {
+          targetUserId: activeRide.customerId,
+          rideId: activeRide.id,
+          reason: reportReason,
+          details: reportDetails,
+        },
+      });
+      setReportOpen(false);
+      setReportDone(true);
+    } catch (err) {
+      setError((err as Error).message);
+    }
   }
 
   const approved = profile?.verificationStatus === 'approved';
@@ -208,6 +290,47 @@ export default function DriverHome() {
           <input value={vehicleColor} onChange={(e) => setVehicleColor(e.target.value)} placeholder="لون السيارة" className={inputClass} />
           <input dir="ltr" value={plateNo} onChange={(e) => setPlateNo(e.target.value)} placeholder="رقم اللوحة" className={`${inputClass} text-center`} />
           <input dir="ltr" value={licenseNo} onChange={(e) => setLicenseNo(e.target.value)} placeholder="رقم رخصة القيادة" className={`${inputClass} text-center`} />
+          <div className="space-y-2 rounded-xl border border-gold/25 bg-ivory p-3">
+            <p className="text-sm font-bold text-charcoal">المستندات (صور واضحة)</p>
+            {DOC_TYPES.map((type) => {
+              const doc = docs.find((d) => d.type === type);
+              return (
+                <div key={type} className="flex items-center justify-between gap-2 text-sm">
+                  <span className="text-charcoal">{DOC_LABELS[type]}</span>
+                  <span className="flex items-center gap-2">
+                    {doc && (
+                      <span
+                        className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${
+                          doc.status === 'approved'
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : doc.status === 'rejected'
+                              ? 'bg-red-50 text-red-600'
+                              : 'bg-champagne text-gold-deep'
+                        }`}
+                      >
+                        {doc.status === 'approved' ? 'مقبول' : doc.status === 'rejected' ? 'مرفوض' : 'قيد المراجعة'}
+                      </span>
+                    )}
+                    <label className="cursor-pointer rounded-lg border border-gold/40 bg-white px-3 py-1 text-xs font-bold text-gold-deep">
+                      {doc ? 'تغيير' : 'رفع صورة'}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) void uploadDoc(type, f);
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                  </span>
+                </div>
+              );
+            })}
+            <p className="text-[11px] text-muted">JPG / PNG / WebP · بحد أقصى 5 ميغابايت</p>
+          </div>
+
           <GoldButton type="submit" disabled={busy || !vehicleModel || !plateNo} className="w-full">
             {busy ? '...' : 'إرسال للتوثيق'}
           </GoldButton>
@@ -269,6 +392,81 @@ export default function DriverHome() {
             >
               إلغاء الرحلة
             </button>
+          </div>
+
+          <div className="mt-3 space-y-2">
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                onClick={() => setSosConfirm(true)}
+                className="rounded-xl bg-red-600 py-2 text-sm font-bold text-white shadow-sm"
+              >
+                🆘 استغاثة
+              </button>
+              <button
+                onClick={() => setReportOpen(true)}
+                className="rounded-xl border border-rose-200 bg-white py-2 text-sm font-bold text-rose-600"
+              >
+                🚩 بلاغ
+              </button>
+            </div>
+
+            {sosConfirm && (
+              <div className="rounded-xl border border-red-300 bg-red-50 p-3 text-center">
+                <p className="text-sm font-bold text-red-700">إرسال نداء استغاثة للإدارة فورًا؟</p>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <button onClick={sendSos} className="rounded-lg bg-red-600 py-1.5 text-sm font-bold text-white">
+                    نعم، أرسلي
+                  </button>
+                  <button
+                    onClick={() => setSosConfirm(false)}
+                    className="rounded-lg border border-red-200 py-1.5 text-sm font-bold text-red-600"
+                  >
+                    إلغاء
+                  </button>
+                </div>
+              </div>
+            )}
+            {sosSent && (
+              <p className="text-center text-xs font-bold text-red-700">
+                تم إرسال نداء الاستغاثة — الإدارة تتابع الآن.
+              </p>
+            )}
+
+            {reportDone ? (
+              <p className="text-center text-xs font-bold text-rose-700">تم إرسال البلاغ للإدارة.</p>
+            ) : reportOpen ? (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 p-3">
+                <select
+                  value={reportReason}
+                  onChange={(e) => setReportReason(e.target.value)}
+                  className="w-full rounded-lg border border-rose-200 bg-white px-2 py-1.5 text-sm"
+                >
+                  {REPORT_REASONS.map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
+                  ))}
+                </select>
+                <textarea
+                  value={reportDetails}
+                  onChange={(e) => setReportDetails(e.target.value)}
+                  placeholder="تفاصيل إضافية (اختياري)"
+                  rows={2}
+                  className="mt-2 w-full rounded-lg border border-rose-200 bg-white px-2 py-1.5 text-sm"
+                />
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <button onClick={sendReport} className="rounded-lg bg-rose-600 py-1.5 text-sm font-bold text-white">
+                    إرسال البلاغ
+                  </button>
+                  <button
+                    onClick={() => setReportOpen(false)}
+                    className="rounded-lg border border-rose-200 py-1.5 text-sm font-bold text-rose-700"
+                  >
+                    إلغاء
+                  </button>
+                </div>
+              </div>
+            ) : null}
           </div>
         </div>
       )}

@@ -6,6 +6,7 @@ import DriverHome from './pages/DriverHome';
 import AdminHome from './pages/AdminHome';
 import CustomerLines from './pages/CustomerLines';
 import DriverLines from './pages/DriverLines';
+import TrackRide from './pages/TrackRide';
 
 function RequireAuth() {
   const { user, loading } = useAuth();
@@ -25,6 +26,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/track/:token" element={<TrackRide />} />
       <Route element={<RequireAuth />}>
         <Route path="/" element={<HomeRedirect />} />
         <Route path="/customer" element={<CustomerHome />} />

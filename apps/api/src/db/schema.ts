@@ -50,6 +50,7 @@ export const rides = sqliteTable('rides', {
     .notNull()
     .default('requested'),
   cancelReason: text('cancel_reason'),
+  shareToken: text('share_token').unique(),
   createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
   acceptedAt: integer('accepted_at', { mode: 'timestamp_ms' }),
   startedAt: integer('started_at', { mode: 'timestamp_ms' }),
@@ -97,5 +98,38 @@ export const lineSubscriptions = sqliteTable('line_subscriptions', {
   month: text('month').notNull(), // 'YYYY-MM'
   status: text('status', { enum: ['active', 'cancelled'] }).notNull().default('active'),
   paymentStatus: text('payment_status', { enum: ['unpaid', 'paid'] }).notNull().default('unpaid'),
+  createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+});
+
+// ─── الأمان: المستندات، الاستغاثة، البلاغات ─────────────────────────
+
+export const documents = sqliteTable('documents', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull().references(() => users.id),
+  type: text('type', { enum: ['license', 'vehicle_registration', 'id_card'] }).notNull(),
+  filePath: text('file_path').notNull(),
+  mimeType: text('mime_type').notNull(),
+  status: text('status', { enum: ['pending', 'approved', 'rejected'] }).notNull().default('pending'),
+  createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+});
+
+export const sosEvents = sqliteTable('sos_events', {
+  id: text('id').primaryKey(),
+  rideId: text('ride_id').references(() => rides.id),
+  userId: text('user_id').notNull().references(() => users.id),
+  lat: real('lat'),
+  lng: real('lng'),
+  status: text('status', { enum: ['open', 'handled'] }).notNull().default('open'),
+  createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+});
+
+export const reports = sqliteTable('reports', {
+  id: text('id').primaryKey(),
+  reporterId: text('reporter_id').notNull().references(() => users.id),
+  targetUserId: text('target_user_id').notNull().references(() => users.id),
+  rideId: text('ride_id').references(() => rides.id),
+  reason: text('reason').notNull(),
+  details: text('details'),
+  status: text('status', { enum: ['open', 'resolved'] }).notNull().default('open'),
   createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
 });

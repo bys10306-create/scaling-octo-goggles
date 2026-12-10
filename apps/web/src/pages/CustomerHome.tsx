@@ -9,6 +9,7 @@ import {
   estimateFare,
   formatIqd,
   haversineKm,
+  REPORT_REASONS,
   RIDE_STATUS_LABELS,
   type Ride,
 } from '../types';
@@ -24,6 +25,14 @@ export default function CustomerHome() {
   const [driverPos, setDriverPos] = useState<LatLng | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [sosConfirm, setSosConfirm] = useState(false);
+  const [sosSent, setSosSent] = useState(false);
+  const [shareUrl, setShareUrl] = useState('');
+  const [shareMsg, setShareMsg] = useState('');
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportReason, setReportReason] = useState(REPORT_REASONS[0]);
+  const [reportDetails, setReportDetails] = useState('');
+  const [reportDone, setReportDone] = useState(false);
 
   useEffect(() => {
     api<Ride[]>('/rides/mine')
@@ -110,6 +119,74 @@ export default function CustomerHome() {
     setDropoff(null);
     setDriverPos(null);
     setPicker('pickup');
+    setSosConfirm(false);
+    setSosSent(false);
+    setShareUrl('');
+    setShareMsg('');
+    setReportOpen(false);
+    setReportDone(false);
+  }
+
+  function currentPosition(): Promise<{ lat?: number; lng?: number }> {
+    return new Promise((resolve) => {
+      if (!navigator.geolocation) return resolve({});
+      navigator.geolocation.getCurrentPosition(
+        (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+        () => resolve({}),
+        { timeout: 5000 },
+      );
+    });
+  }
+
+  async function sendSos() {
+    if (!ride) return;
+    setError('');
+    try {
+      const pos = await currentPosition();
+      await api('/safety/sos', { method: 'POST', body: { rideId: ride.id, ...pos } });
+      setSosConfirm(false);
+      setSosSent(true);
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+
+  async function shareRide() {
+    if (!ride) return;
+    setError('');
+    try {
+      const { token } = await api<{ token: string }>(`/rides/${ride.id}/share`, { method: 'POST' });
+      const url = `${window.location.origin}/track/${token}`;
+      setShareUrl(url);
+      try {
+        await navigator.clipboard.writeText(url);
+        setShareMsg('تم نسخ الرابط ✓');
+      } catch {
+        setShareMsg('انسخي الرابط يدويًا');
+      }
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+
+  async function sendReport() {
+    if (!ride?.driverId) return;
+    setError('');
+    try {
+      await api('/safety/reports', {
+        method: 'POST',
+        body: {
+          targetUserId: ride.driverId,
+          rideId: ride.id,
+          reason: reportReason,
+          details: reportDetails,
+        },
+      });
+      setReportOpen(false);
+      setReportDone(true);
+    } catch (err) {
+      setError((err as Error).message);
+    }
   }
 
   return (
@@ -187,12 +264,110 @@ export default function CustomerHome() {
           </div>
           <p className="mt-1 text-xs text-muted">المسافة: {ride.distanceKm} كم · الدفع نقداً</p>
           {ACTIVE_STATUSES.includes(ride.status) ? (
-            <button
-              onClick={cancelRide}
-              className="mt-3 w-full rounded-xl border border-red-200 py-2 text-sm font-bold text-red-600 transition hover:bg-red-50"
-            >
-              إلغاء الرحلة
-            </button>
+            <div className="mt-3 space-y-2">
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  onClick={shareRide}
+                  className="rounded-xl border border-gold/40 bg-champagne py-2 text-sm font-bold text-gold-deep"
+                >
+                  📤 مشاركة الرحلة
+                </button>
+                <button
+                  onClick={() => setSosConfirm(true)}
+                  className="rounded-xl bg-red-600 py-2 text-sm font-bold text-white shadow-sm"
+                >
+                  🆘 استغاثة
+                </button>
+              </div>
+
+              {sosConfirm && (
+                <div className="rounded-xl border border-red-300 bg-red-50 p-3 text-center">
+                  <p className="text-sm font-bold text-red-700">إرسال نداء استغاثة للإدارة فورًا؟</p>
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    <button onClick={sendSos} className="rounded-lg bg-red-600 py-1.5 text-sm font-bold text-white">
+                      نعم، أرسلي
+                    </button>
+                    <button
+                      onClick={() => setSosConfirm(false)}
+                      className="rounded-lg border border-red-200 py-1.5 text-sm font-bold text-red-600"
+                    >
+                      إلغاء
+                    </button>
+                  </div>
+                </div>
+              )}
+              {sosSent && (
+                <p className="text-center text-xs font-bold text-red-700">
+                  تم إرسال نداء الاستغاثة — الإدارة تتابع الآن.
+                </p>
+              )}
+
+              {shareUrl && (
+                <div className="rounded-xl border border-gold/30 bg-ivory p-2">
+                  <p className="mb-1 text-center text-xs font-bold text-gold-deep">{shareMsg}</p>
+                  <input
+                    dir="ltr"
+                    readOnly
+                    value={shareUrl}
+                    onFocus={(e) => e.currentTarget.select()}
+                    className="w-full rounded-lg border border-gold/30 bg-white px-2 py-1 text-center text-[11px] text-charcoal outline-none"
+                  />
+                  <p className="mt-1 text-center text-[10px] text-muted">
+                    شاركي الرابط مع من تثقين لمتابعة رحلتك لحظيًا
+                  </p>
+                </div>
+              )}
+
+              {reportDone ? (
+                <p className="text-center text-xs font-bold text-rose-700">تم إرسال البلاغ للإدارة.</p>
+              ) : reportOpen ? (
+                <div className="rounded-xl border border-rose-200 bg-rose-50 p-3">
+                  <select
+                    value={reportReason}
+                    onChange={(e) => setReportReason(e.target.value)}
+                    className="w-full rounded-lg border border-rose-200 bg-white px-2 py-1.5 text-sm"
+                  >
+                    {REPORT_REASONS.map((r) => (
+                      <option key={r} value={r}>
+                        {r}
+                      </option>
+                    ))}
+                  </select>
+                  <textarea
+                    value={reportDetails}
+                    onChange={(e) => setReportDetails(e.target.value)}
+                    placeholder="تفاصيل إضافية (اختياري)"
+                    rows={2}
+                    className="mt-2 w-full rounded-lg border border-rose-200 bg-white px-2 py-1.5 text-sm"
+                  />
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    <button onClick={sendReport} className="rounded-lg bg-rose-600 py-1.5 text-sm font-bold text-white">
+                      إرسال البلاغ
+                    </button>
+                    <button
+                      onClick={() => setReportOpen(false)}
+                      className="rounded-lg border border-rose-200 py-1.5 text-sm font-bold text-rose-700"
+                    >
+                      إلغاء
+                    </button>
+                  </div>
+                </div>
+              ) : ride.driverId ? (
+                <button
+                  onClick={() => setReportOpen(true)}
+                  className="w-full text-center text-xs font-bold text-rose-600 hover:underline"
+                >
+                  🚩 الإبلاغ عن السائقة
+                </button>
+              ) : null}
+
+              <button
+                onClick={cancelRide}
+                className="w-full rounded-xl border border-red-200 py-2 text-sm font-bold text-red-600 transition hover:bg-red-50"
+              >
+                إلغاء الرحلة
+              </button>
+            </div>
           ) : (
             <GoldButton onClick={resetRide} className="mt-3 w-full py-2 text-sm">
               رحلة جديدة

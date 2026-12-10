@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import { db } from '../db/client.js';
 import { driverProfiles, rideEvents, rides } from '../db/schema.js';
@@ -169,6 +169,25 @@ export async function rideRoutes(app: FastifyInstance) {
     getIo()?.to('drivers').emit('ride:taken', { id });
     if (updated) emitRideUpdate(updated);
     return updated;
+  });
+
+  // مشاركة الرحلة برابط تتبع عام (أثناء الرحلة النشطة)
+  app.post('/:id/share', { preHandler: [authenticate] }, async (req, reply) => {
+    const me = req.user as { sub: string; role: string };
+    const { id } = req.params as { id: string };
+    const [ride] = db.select().from(rides).where(eq(rides.id, id)).all();
+    if (!ride) return reply.code(404).send({ error: 'الرحلة غير موجودة' });
+    if (me.role !== 'admin' && ride.customerId !== me.sub && ride.driverId !== me.sub) {
+      return reply.code(403).send({ error: 'غير مصرح' });
+    }
+    if (!ACTIVE_STATUSES.includes(ride.status)) {
+      return reply.code(409).send({ error: 'يمكن المشاركة أثناء الرحلة النشطة فقط' });
+    }
+    const token = ride.shareToken ?? randomBytes(16).toString('hex');
+    if (!ride.shareToken) {
+      db.update(rides).set({ shareToken: token }).where(eq(rides.id, id)).run();
+    }
+    return { token };
   });
 
   // تحديث حالة الرحلة

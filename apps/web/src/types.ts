@@ -36,6 +36,7 @@ export type Ride = {
   fareIqd: number;
   status: RideStatus;
   cancelReason: string | null;
+  shareToken: string | null;
   createdAt: string;
   acceptedAt: string | null;
   startedAt: string | null;
@@ -137,3 +138,68 @@ export function formatMonth(month: string): string {
   if (Number.isNaN(date.getTime())) return month;
   return date.toLocaleDateString('ar-IQ', { month: 'long', year: 'numeric' });
 }
+
+// ─── الأمان ──────────────────────────────────────────────────────────
+
+export type DriverDocument = {
+  id: string;
+  userId: string;
+  type: 'license' | 'vehicle_registration' | 'id_card';
+  filePath: string;
+  mimeType: string;
+  status: 'pending' | 'approved' | 'rejected';
+  createdAt: string;
+};
+
+export const DOC_LABELS: Record<DriverDocument['type'], string> = {
+  license: 'رخصة القيادة',
+  vehicle_registration: 'استمارة السيارة',
+  id_card: 'الهوية / سيلفي',
+};
+
+export const DOC_TYPES: DriverDocument['type'][] = ['license', 'vehicle_registration', 'id_card'];
+
+export type SosEvent = {
+  id: string;
+  rideId: string | null;
+  userId: string;
+  lat: number | null;
+  lng: number | null;
+  status: 'open' | 'handled';
+  createdAt: string;
+  reporterPhone: string;
+  rideStatus: string | null;
+  pickupLat: number | null;
+  pickupLng: number | null;
+};
+
+export type ReportItem = {
+  id: string;
+  rideId: string | null;
+  reason: string;
+  details: string | null;
+  status: 'open' | 'resolved';
+  createdAt: string;
+  reporterPhone: string;
+  targetUserId: string;
+  targetPhone: string;
+  targetStatus: string;
+};
+
+export const REPORT_REASONS = [
+  'سلوك غير لائق',
+  'تحرش أو مضايقة',
+  'عدم الالتزام بالمسار',
+  'محاولة احتيال مالي',
+  'مشكلة أخرى',
+];
+
+export type TrackInfo = {
+  status: RideStatus;
+  pickup: { lat: number; lng: number };
+  dropoff: { lat: number; lng: number };
+  driverPos: { lat: number; lng: number } | null;
+  vehicle: { model: string | null; color: string | null; plate: string | null } | null;
+  fareIqd: number;
+  createdAt: string;
+};

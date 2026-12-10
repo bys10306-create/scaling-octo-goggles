@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { api } from '../api';
-import { useAuth } from '../auth';
+import { BrandHeader } from '../components/BrandHeader';
 import { formatIqd, LINE_AUDIENCE_LABELS, RIDE_STATUS_LABELS, type Ride } from '../types';
 
 type PendingDriver = {
@@ -27,8 +26,6 @@ type AdminLine = {
 };
 
 export default function AdminHome() {
-  const { signOut } = useAuth();
-  const navigate = useNavigate();
   const [pending, setPending] = useState<PendingDriver[]>([]);
   const [rides, setRides] = useState<Ride[]>([]);
   const [lines, setLines] = useState<AdminLine[]>([]);
@@ -79,49 +76,39 @@ export default function AdminHome() {
     }
   }
 
-  return (
-    <div className="mx-auto flex min-h-full max-w-3xl flex-col gap-4 p-4">
-      <header className="flex items-center justify-between">
-        <h1 className="text-lg font-bold text-slate-800">لوحة الإدارة 🛡️</h1>
-        <button
-          onClick={() => {
-            signOut();
-            navigate('/login');
-          }}
-          className="text-sm text-slate-500 hover:text-slate-700"
-        >
-          خروج
-        </button>
-      </header>
+  const cardClass = 'rounded-3xl border border-gold/20 bg-white p-4 shadow-gold-card';
 
-      <section className="rounded-2xl bg-white p-4 shadow-sm">
-        <h2 className="mb-3 font-bold text-slate-800">سائقات بانتظار التوثيق ({pending.length})</h2>
+  return (
+    <div className="mx-auto flex min-h-full max-w-3xl flex-col gap-4 p-4 pb-8">
+      <BrandHeader roleLabel="لوحة الإدارة" />
+
+      <section className={cardClass}>
+        <h2 className="mb-3 font-display font-extrabold text-charcoal">
+          سائقات بانتظار التوثيق ({pending.length})
+        </h2>
         {loading ? (
-          <p className="text-sm text-slate-400">جاري التحميل...</p>
+          <p className="text-sm text-muted">جاري التحميل...</p>
         ) : pending.length === 0 ? (
-          <p className="text-sm text-slate-400">لا توجد طلبات توثيق جديدة.</p>
+          <p className="text-sm text-muted">لا توجد طلبات توثيق جديدة.</p>
         ) : (
           <ul className="space-y-2">
             {pending.map((d) => (
-              <li key={d.userId} className="rounded-xl border border-slate-100 p-3">
+              <li key={d.userId} className="rounded-xl border border-gold/20 bg-ivory p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                  <div className="text-slate-700">
-                    <p className="font-semibold">{d.name ?? 'بدون اسم'} · <span dir="ltr">{d.phone}</span></p>
-                    <p className="text-xs text-slate-500">
-                      🚗 {d.vehicleModel ?? '—'} · {d.vehicleColor ?? '—'} · لوحة: <span dir="ltr">{d.plateNo ?? '—'}</span> · رخصة: <span dir="ltr">{d.licenseNo ?? '—'}</span>
+                  <div className="text-charcoal">
+                    <p className="font-bold">
+                      {d.name ?? 'بدون اسم'} · <span dir="ltr">{d.phone}</span>
+                    </p>
+                    <p className="text-xs text-muted">
+                      🚗 {d.vehicleModel ?? '—'} · {d.vehicleColor ?? '—'} · لوحة:{' '}
+                      <span dir="ltr">{d.plateNo ?? '—'}</span> · رخصة: <span dir="ltr">{d.licenseNo ?? '—'}</span>
                     </p>
                   </div>
                   <div className="flex gap-2">
-                    <button
-                      onClick={() => verify(d.userId, true)}
-                      className="rounded-lg bg-emerald-600 px-4 py-1.5 text-sm font-bold text-white"
-                    >
+                    <button onClick={() => verify(d.userId, true)} className="rounded-lg bg-gradient-to-l from-gold to-gold-dark px-4 py-1.5 text-sm font-bold text-white shadow-gold-soft">
                       توثيق
                     </button>
-                    <button
-                      onClick={() => verify(d.userId, false)}
-                      className="rounded-lg border border-red-200 px-4 py-1.5 text-sm text-red-600"
-                    >
+                    <button onClick={() => verify(d.userId, false)} className="rounded-lg border border-red-200 px-4 py-1.5 text-sm font-bold text-red-600">
                       رفض
                     </button>
                   </div>
@@ -132,35 +119,30 @@ export default function AdminHome() {
         )}
       </section>
 
-      <section className="rounded-2xl bg-white p-4 shadow-sm">
-        <h2 className="mb-3 font-bold text-slate-800">خطوط النقل الشهري ({lines.length})</h2>
+      <section className={cardClass}>
+        <h2 className="mb-3 font-display font-extrabold text-charcoal">خطوط النقل الشهري ({lines.length})</h2>
         {loading ? (
-          <p className="text-sm text-slate-400">جاري التحميل...</p>
+          <p className="text-sm text-muted">جاري التحميل...</p>
         ) : lines.length === 0 ? (
-          <p className="text-sm text-slate-400">لا توجد خطوط بعد.</p>
+          <p className="text-sm text-muted">لا توجد خطوط بعد.</p>
         ) : (
           <ul className="space-y-2">
             {lines.map((l) => (
-              <li key={l.id} className="rounded-xl border border-slate-100 p-3">
+              <li key={l.id} className="rounded-xl border border-gold/20 bg-ivory p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                  <div className="text-slate-700">
-                    <p className="font-semibold">
+                  <div className="text-charcoal">
+                    <p className="font-bold">
                       {l.title}{' '}
-                      <span className="text-xs font-normal text-violet-700">
-                        ({LINE_AUDIENCE_LABELS[l.audience]})
-                      </span>
+                      <span className="text-xs font-normal text-gold-dark">({LINE_AUDIENCE_LABELS[l.audience]})</span>
                     </p>
-                    <p className="text-xs text-slate-500">
-                      سائقة: <span dir="ltr">{l.driverPhone}</span> · 🕐 {l.departureTime} ·{' '}
-                      {formatIqd(l.monthlyFeeIqd)} · {l.seatsTaken}/{l.capacity} مقعد
+                    <p className="text-xs text-muted">
+                      سائقة: <span dir="ltr">{l.driverPhone}</span> · 🕐 {l.departureTime} · {formatIqd(l.monthlyFeeIqd)} · {l.seatsTaken}/{l.capacity} مقعد
                     </p>
                   </div>
                   <button
                     onClick={() => toggleLine(l)}
                     className={`rounded-lg px-3 py-1.5 text-xs font-bold ${
-                      l.status === 'active'
-                        ? 'border border-red-200 text-red-600'
-                        : 'bg-emerald-600 text-white'
+                      l.status === 'active' ? 'border border-red-200 text-red-600' : 'bg-gradient-to-l from-gold to-gold-dark text-white'
                     }`}
                   >
                     {l.status === 'active' ? 'إيقاف' : 'تفعيل'}
@@ -172,17 +154,17 @@ export default function AdminHome() {
         )}
       </section>
 
-      <section className="rounded-2xl bg-white p-4 shadow-sm">
-        <h2 className="mb-3 font-bold text-slate-800">آخر الرحلات</h2>
+      <section className={cardClass}>
+        <h2 className="mb-3 font-display font-extrabold text-charcoal">آخر الرحلات</h2>
         {loading ? (
-          <p className="text-sm text-slate-400">جاري التحميل...</p>
+          <p className="text-sm text-muted">جاري التحميل...</p>
         ) : rides.length === 0 ? (
-          <p className="text-sm text-slate-400">لا توجد رحلات بعد.</p>
+          <p className="text-sm text-muted">لا توجد رحلات بعد.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-right text-xs text-slate-400">
+                <tr className="text-right text-xs text-muted">
                   <th className="pb-2">الحالة</th>
                   <th className="pb-2">المسافة</th>
                   <th className="pb-2">الأجرة</th>
@@ -191,11 +173,11 @@ export default function AdminHome() {
               </thead>
               <tbody>
                 {rides.map((r) => (
-                  <tr key={r.id} className="border-t border-slate-100">
+                  <tr key={r.id} className="border-t border-gold/15">
                     <td className="py-2">{RIDE_STATUS_LABELS[r.status]}</td>
                     <td className="py-2">{r.distanceKm} كم</td>
-                    <td className="py-2">{formatIqd(r.fareIqd)}</td>
-                    <td className="py-2 text-xs text-slate-500" dir="ltr">
+                    <td className="py-2 font-semibold text-gold-dark">{formatIqd(r.fareIqd)}</td>
+                    <td className="py-2 text-xs text-muted" dir="ltr">
                       {new Date(r.createdAt).toLocaleString('en-GB')}
                     </td>
                   </tr>
@@ -206,7 +188,7 @@ export default function AdminHome() {
         )}
       </section>
 
-      {error && <p className="text-center text-sm text-red-600">{error}</p>}
+      {error && <p className="text-center text-sm font-semibold text-red-600">{error}</p>}
     </div>
   );
 }

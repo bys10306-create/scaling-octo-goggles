@@ -1,8 +1,22 @@
 @import "tailwindcss";
 
-/* نظام الخطوط: Tajawal خط عربي حديث للواجهات، مع بدائل محلية */
+/* ─── نظام التصميم: التكسي الذهبي ─────────────────────────────────── */
 @theme {
   --font-sans: "Tajawal", "Segoe UI", Tahoma, Arial, sans-serif;
+  --font-display: "Cairo", "Tajawal", sans-serif;
+
+  --color-gold: #c59b27;
+  --color-gold-light: #dfbe5b;
+  --color-gold-dark: #8c6a14;
+  --color-gold-deep: #5c4308;
+  --color-champagne: #f9f1dc;
+  --color-ivory: #faf8f5;
+  --color-ivory-warm: #f3efe6;
+  --color-charcoal: #1c1a17;
+  --color-muted: #6e6960;
+
+  --shadow-gold-soft: 0 10px 28px -6px rgba(197, 155, 39, 0.24);
+  --shadow-gold-card: 0 6px 20px -4px rgba(28, 26, 23, 0.06), 0 0 0 1px rgba(197, 155, 39, 0.22);
 }
 
 html,
@@ -12,8 +26,19 @@ body,
 }
 
 body {
-  background-color: #f8fafc;
+  background:
+    radial-gradient(circle at 85% 15%, rgba(197, 155, 39, 0.12) 0%, transparent 45%),
+    radial-gradient(circle at 15% 85%, rgba(140, 106, 20, 0.08) 0%, transparent 45%),
+    linear-gradient(160deg, #f6f3ec 0%, #eae4d7 100%);
+  background-attachment: fixed;
+  color: #1c1a17;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3 {
+  font-family: "Cairo", "Tajawal", sans-serif;
 }

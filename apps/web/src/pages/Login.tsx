@@ -63,11 +63,13 @@ export default function Login() {
 
   return (
     <div className="flex min-h-full items-center justify-center p-4">
-      <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-lg">
+      <div className="w-full max-w-md rounded-[32px] border border-gold/30 bg-white p-6 shadow-gold-card">
         <div className="mb-6 text-center">
-          <div className="text-4xl">🚕</div>
-          <h1 className="mt-2 text-2xl font-bold text-slate-800">تكسي نسائي</h1>
-          <p className="text-sm text-slate-500">البصرة · سائقات وعميلات نساء فقط</p>
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-br from-gold-light via-gold to-gold-dark text-3xl shadow-gold-soft">
+            🚕
+          </div>
+          <h1 className="mt-3 font-display text-2xl font-black text-charcoal">تكسي نسائي</h1>
+          <p className="mt-1 text-xs font-bold text-muted">البصرة · سائقات وعميلات نساء فقط</p>
         </div>
 
         {step === 'phone' ? (
@@ -78,17 +80,17 @@ export default function Login() {
                   type="button"
                   key={r}
                   onClick={() => setRole(r)}
-                  className={`rounded-xl border p-3 text-sm font-semibold transition ${
+                  className={`rounded-xl border p-3 text-sm font-bold transition ${
                     role === r
-                      ? 'border-rose-600 bg-rose-50 text-rose-700'
-                      : 'border-slate-200 text-slate-600 hover:border-slate-300'
+                      ? 'border-gold bg-champagne text-gold-deep shadow-gold-card'
+                      : 'border-[#e5dec9] bg-white text-muted hover:border-gold/40'
                   }`}
                 >
                   {r === 'customer' ? '👩 حساب عميلة' : '🚗 حساب سائقة'}
                 </button>
               ))}
             </div>
-            <p className="text-center text-[11px] text-slate-400">
+            <p className="text-center text-[11px] text-muted/80">
               اختيار النوع يطبَّق عند أول تسجيل برقم جديد فقط
             </p>
             <input
@@ -97,34 +99,32 @@ export default function Login() {
               onChange={(e) => setPhone(e.target.value)}
               placeholder="07XX XXX XXXX"
               inputMode="tel"
-              className="w-full rounded-xl border border-slate-300 px-4 py-3 text-center outline-none focus:border-rose-500"
+              className="w-full rounded-xl border border-[#e5dec9] bg-ivory px-4 py-3 text-center text-charcoal outline-none transition focus:border-gold"
             />
             <button
               disabled={busy || phone.trim().length < 10}
-              className="w-full rounded-xl bg-rose-600 py-3 font-bold text-white transition hover:bg-rose-700 disabled:opacity-50"
+              className="w-full rounded-xl bg-gradient-to-l from-gold to-gold-dark py-3 font-bold text-white shadow-gold-soft transition hover:opacity-95 disabled:opacity-50"
             >
               {busy ? '...' : 'إرسال رمز التحقق'}
             </button>
-            <p className="text-center text-xs text-slate-400">
-              التسجيل للنساء فقط · الدخول برقم هاتفك العراقي
-            </p>
+            <p className="text-center text-xs text-muted/80">التسجيل للنساء فقط · الدخول برقم هاتفك العراقي</p>
           </form>
         ) : pendingUser ? (
           <div className="space-y-3">
-            <p className="rounded-xl bg-amber-50 p-3 text-center text-sm text-amber-800">
-              هذا الرقم مسجّل مسبقًا كـ«{pendingUser.user.role === 'driver' ? 'سائقة' : 'عميلة'}»
-              ولا يتغيّر نوع الحساب بعد التسجيل.
+            <p className="rounded-xl border border-gold/30 bg-champagne p-3 text-center text-sm font-semibold text-gold-deep">
+              هذا الرقم مسجّل مسبقًا كـ«{pendingUser.user.role === 'driver' ? 'سائقة' : 'عميلة'}» ولا
+              يتغيّر نوع الحساب بعد التسجيل.
             </p>
             <button
               onClick={() => finish(pendingUser)}
-              className="w-full rounded-xl bg-rose-600 py-3 font-bold text-white transition hover:bg-rose-700"
+              className="w-full rounded-xl bg-gradient-to-l from-gold to-gold-dark py-3 font-bold text-white shadow-gold-soft transition hover:opacity-95"
             >
               المتابعة كـ{pendingUser.user.role === 'driver' ? 'سائقة' : 'عميلة'}
             </button>
             <button
               type="button"
               onClick={() => setPendingUser(null)}
-              className="w-full text-sm text-slate-500"
+              className="w-full text-sm text-muted"
             >
               رجوع
             </button>
@@ -132,7 +132,7 @@ export default function Login() {
         ) : (
           <form onSubmit={verify} className="space-y-4">
             {devCode && (
-              <div className="rounded-xl bg-amber-50 p-3 text-center text-sm text-amber-800">
+              <div className="rounded-xl border border-gold/30 bg-champagne p-3 text-center text-sm font-semibold text-gold-deep">
                 رمز التطوير: <b dir="ltr">{devCode}</b>
               </div>
             )}
@@ -142,11 +142,11 @@ export default function Login() {
               onChange={(e) => setCode(e.target.value)}
               placeholder="رمز التحقق"
               inputMode="numeric"
-              className="w-full rounded-xl border border-slate-300 px-4 py-3 text-center tracking-widest outline-none focus:border-rose-500"
+              className="w-full rounded-xl border border-[#e5dec9] bg-ivory px-4 py-3 text-center tracking-widest text-charcoal outline-none transition focus:border-gold"
             />
             <button
               disabled={busy || code.trim().length < 4}
-              className="w-full rounded-xl bg-rose-600 py-3 font-bold text-white transition hover:bg-rose-700 disabled:opacity-50"
+              className="w-full rounded-xl bg-gradient-to-l from-gold to-gold-dark py-3 font-bold text-white shadow-gold-soft transition hover:opacity-95 disabled:opacity-50"
             >
               {busy ? '...' : 'دخول'}
             </button>
@@ -158,14 +158,14 @@ export default function Login() {
                 setDevCode(null);
                 setPendingUser(null);
               }}
-              className="w-full text-sm text-slate-500"
+              className="w-full text-sm text-muted"
             >
               تغيير الرقم
             </button>
           </form>
         )}
 
-        {error && <p className="mt-3 text-center text-sm text-red-600">{error}</p>}
+        {error && <p className="mt-3 text-center text-sm font-semibold text-red-600">{error}</p>}
       </div>
     </div>
   );

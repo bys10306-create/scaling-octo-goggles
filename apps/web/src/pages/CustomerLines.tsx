@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api';
-import { useAuth } from '../auth';
+import { BrandHeader } from '../components/BrandHeader';
 import {
   formatIqd,
   formatMonth,
@@ -16,7 +16,6 @@ function currentMonth(): string {
 }
 
 export default function CustomerLines() {
-  const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const [lines, setLines] = useState<LineWithSeats[]>([]);
   const [subs, setSubs] = useState<MySubscription[]>([]);
@@ -74,27 +73,20 @@ export default function CustomerLines() {
   }
 
   return (
-    <div className="mx-auto flex min-h-full max-w-lg flex-col gap-4 p-4">
-      <header className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <button onClick={() => navigate('/customer')} className="text-slate-500">
-            ←
+    <div className="mx-auto flex min-h-full max-w-lg flex-col gap-4 p-4 pb-8">
+      <BrandHeader
+        roleLabel="حساب عميلة"
+        right={
+          <button onClick={() => navigate('/customer')} className="text-xs font-bold text-gold-dark">
+            رجوع
           </button>
-          <div>
-            <h1 className="text-lg font-bold text-slate-800">النقل الشهري 🚌</h1>
-            <p className="text-xs text-slate-500">{user?.phone} · حساب عميلة</p>
-          </div>
-        </div>
-        <button
-          onClick={() => {
-            signOut();
-            navigate('/login');
-          }}
-          className="text-sm text-slate-500 hover:text-slate-700"
-        >
-          خروج
-        </button>
-      </header>
+        }
+      />
+
+      <div className="text-center">
+        <h1 className="font-display text-xl font-black text-charcoal">النقل الشهري 🚌</h1>
+        <p className="text-xs font-bold text-muted">خطوط شهرية للطالبات والموظفات</p>
+      </div>
 
       <div className="grid grid-cols-3 gap-2">
         {(
@@ -107,10 +99,10 @@ export default function CustomerLines() {
           <button
             key={key}
             onClick={() => setFilter(key)}
-            className={`rounded-xl border p-2 text-sm font-semibold transition ${
+            className={`rounded-xl border p-2 text-sm font-bold transition ${
               filter === key
-                ? 'border-rose-600 bg-rose-50 text-rose-700'
-                : 'border-slate-200 bg-white text-slate-600'
+                ? 'border-gold bg-gradient-to-l from-gold to-gold-dark text-white shadow-gold-soft'
+                : 'border-[#e5dec9] bg-white text-muted hover:border-gold/40'
             }`}
           >
             {label}
@@ -119,33 +111,35 @@ export default function CustomerLines() {
       </div>
 
       <section className="space-y-3">
-        <h2 className="font-bold text-slate-800">الخطوط المتاحة</h2>
-        {loading && <p className="text-sm text-slate-400">جاري التحميل...</p>}
+        <h2 className="font-display font-extrabold text-charcoal">الخطوط المتاحة</h2>
+        {loading && <p className="text-sm text-muted">جاري التحميل...</p>}
         {!loading && lines.length === 0 && (
-          <p className="rounded-2xl bg-white p-4 text-sm text-slate-400 shadow-sm">
+          <p className="rounded-2xl border border-gold/20 bg-white p-4 text-sm text-muted shadow-gold-card">
             لا توجد خطوط متاحة حالياً.
           </p>
         )}
         {lines.map((line) => {
           const subscribed = subscribedLineIds.has(line.id);
           return (
-            <div key={line.id} className="rounded-2xl bg-white p-4 shadow-sm">
+            <div key={line.id} className="rounded-3xl border border-gold/20 bg-white p-4 shadow-gold-card">
               <div className="flex items-center justify-between">
-                <h3 className="font-bold text-slate-800">{line.title}</h3>
-                <span className="rounded-lg bg-violet-50 px-2 py-0.5 text-xs font-semibold text-violet-700">
+                <h3 className="font-display font-extrabold text-charcoal">{line.title}</h3>
+                <span className="rounded-lg bg-champagne px-2 py-0.5 text-xs font-bold text-gold-deep">
                   {LINE_AUDIENCE_LABELS[line.audience]}
                 </span>
               </div>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs font-semibold text-muted">
                 🕐 {line.departureTime} · {line.days}
               </p>
-              <p className="mt-2 text-xs text-slate-500">
+              <p className="mt-2 text-xs text-muted">
                 المحطات: {line.stops.map((s, i) => `${i + 1}. ${s.label || 'محطة'}`).join(' ← ')}
               </p>
               <div className="mt-3 flex items-center justify-between">
                 <div>
-                  <p className="font-bold text-rose-600">{formatIqd(line.monthlyFeeIqd)} / شهرياً</p>
-                  <p className="text-xs text-slate-400">
+                  <p className="font-display font-black text-gold-dark">
+                    {formatIqd(line.monthlyFeeIqd)} / شهرياً
+                  </p>
+                  <p className="text-xs text-muted/80">
                     {line.seatsLeft} مقعد متبقٍ من {line.capacity}
                   </p>
                 </div>
@@ -153,7 +147,9 @@ export default function CustomerLines() {
                   onClick={() => subscribe(line.id)}
                   disabled={busyId === line.id || subscribed || line.seatsLeft === 0}
                   className={`rounded-xl px-4 py-2 text-sm font-bold text-white transition disabled:opacity-50 ${
-                    subscribed ? 'bg-emerald-600' : 'bg-rose-600 hover:bg-rose-700'
+                    subscribed
+                      ? 'bg-emerald-600'
+                      : 'bg-gradient-to-l from-gold to-gold-dark shadow-gold-soft hover:opacity-95'
                   }`}
                 >
                   {subscribed ? 'مشتركة ✓' : line.seatsLeft === 0 ? 'مكتمل' : 'اشتراك'}
@@ -165,51 +161,46 @@ export default function CustomerLines() {
       </section>
 
       <section className="space-y-2">
-        <h2 className="font-bold text-slate-800">اشتراكاتي</h2>
+        <h2 className="font-display font-extrabold text-charcoal">اشتراكاتي</h2>
         {subs.length === 0 ? (
-          <p className="rounded-2xl bg-white p-4 text-sm text-slate-400 shadow-sm">
+          <p className="rounded-2xl border border-gold/20 bg-white p-4 text-sm text-muted shadow-gold-card">
             لا توجد اشتراكات بعد.
           </p>
         ) : (
           subs.map((s) => (
-            <div key={s.id} className="rounded-2xl bg-white p-3 shadow-sm">
+            <div key={s.id} className="rounded-2xl border border-gold/20 bg-white p-3 shadow-gold-card">
               <div className="flex items-center justify-between text-sm">
                 <div>
-                  <p className="font-semibold text-slate-800">{s.lineTitle}</p>
-                  <p className="text-xs text-slate-500">
+                  <p className="font-bold text-charcoal">{s.lineTitle}</p>
+                  <p className="text-xs text-muted">
                     {formatMonth(s.month)} · {s.lineTime} · {formatIqd(s.lineFee)}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
                   <span
-                    className={`rounded-lg px-2 py-0.5 text-xs font-semibold ${
+                    className={`rounded-lg px-2 py-0.5 text-xs font-bold ${
                       s.paymentStatus === 'paid'
                         ? 'bg-emerald-50 text-emerald-700'
-                        : 'bg-amber-50 text-amber-700'
+                        : 'bg-champagne text-gold-deep'
                     }`}
                   >
                     {s.paymentStatus === 'paid' ? 'مدفوع' : 'غير مدفوع'}
                   </span>
                   {s.status === 'active' && s.month === month && (
-                    <button
-                      onClick={() => cancel(s.id)}
-                      className="text-xs text-red-600 hover:underline"
-                    >
+                    <button onClick={() => cancel(s.id)} className="text-xs font-bold text-red-600 hover:underline">
                       إلغاء
                     </button>
                   )}
-                  {s.status === 'cancelled' && (
-                    <span className="text-xs text-slate-400">ملغى</span>
-                  )}
+                  {s.status === 'cancelled' && <span className="text-xs text-muted/70">ملغى</span>}
                 </div>
               </div>
             </div>
           ))
         )}
-        <p className="text-center text-xs text-slate-400">الدفع نقداً للسائقة عند بداية الشهر</p>
+        <p className="text-center text-xs text-muted/80">الدفع نقداً للسائقة عند بداية الشهر</p>
       </section>
 
-      {error && <p className="text-center text-sm text-red-600">{error}</p>}
+      {error && <p className="text-center text-sm font-semibold text-red-600">{error}</p>}
     </div>
   );
 }

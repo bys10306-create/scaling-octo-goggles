@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../auth';
+import { BrandHeader, GoldButton } from '../components/BrandHeader';
 import { connectSocket, disconnectSocket, getSocket } from '../socket';
 import {
   ACTIVE_STATUSES,
@@ -18,7 +19,7 @@ const VERIFICATION_LABELS = {
 } as const;
 
 export default function DriverHome() {
-  const { user, driverProfile, refresh, signOut } = useAuth();
+  const { user, driverProfile, refresh } = useAuth();
   const navigate = useNavigate();
 
   const [profile, setProfile] = useState<DriverProfile | null>(driverProfile);
@@ -169,40 +170,31 @@ export default function DriverHome() {
   }
 
   const approved = profile?.verificationStatus === 'approved';
+  const inputClass =
+    'w-full rounded-xl border border-[#e5dec9] bg-ivory px-4 py-2.5 text-charcoal outline-none transition focus:border-gold';
 
   return (
-    <div className="mx-auto flex min-h-full max-w-lg flex-col gap-4 p-4">
-      <header className="flex items-center justify-between">
-        <div>
-          <h1 className="text-lg font-bold text-slate-800">لوحة السائقة 🚗</h1>
-          <p className="text-xs text-slate-500">{user?.name ?? user?.phone} · حساب سائقة</p>
-        </div>
-        <button
-          onClick={() => {
-            signOut();
-            navigate('/login');
-          }}
-          className="text-sm text-slate-500 hover:text-slate-700"
-        >
-          خروج
-        </button>
-      </header>
+    <div className="mx-auto flex min-h-full max-w-lg flex-col gap-4 p-4 pb-8">
+      <BrandHeader roleLabel="حساب سائقة" />
 
       <button
         onClick={() => navigate('/driver/lines')}
-        className="rounded-2xl bg-white p-3 text-sm font-semibold text-violet-700 shadow-sm transition hover:bg-violet-50"
+        className="flex items-center justify-between rounded-2xl border border-gold/30 bg-gradient-to-l from-champagne to-white p-4 shadow-gold-card transition hover:from-champagne/80"
       >
-        🚌 إدارة خطوط النقل الشهري
+        <span className="flex items-center gap-2 text-sm font-bold text-gold-deep">
+          <span className="text-lg">🚌</span> إدارة خطوط النقل الشهري
+        </span>
+        <span className="text-gold-dark">←</span>
       </button>
 
       {profile && (
         <div
-          className={`rounded-2xl p-3 text-sm ${
+          className={`rounded-2xl border p-3 text-sm font-semibold ${
             profile.verificationStatus === 'approved'
-              ? 'bg-emerald-50 text-emerald-800'
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
               : profile.verificationStatus === 'rejected'
-                ? 'bg-red-50 text-red-700'
-                : 'bg-amber-50 text-amber-800'
+                ? 'border-red-200 bg-red-50 text-red-700'
+                : 'border-gold/30 bg-champagne text-gold-deep'
           }`}
         >
           {VERIFICATION_LABELS[profile.verificationStatus]}
@@ -210,58 +202,35 @@ export default function DriverHome() {
       )}
 
       {!approved && (
-        <form onSubmit={saveProfile} className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
-          <h2 className="font-bold text-slate-800">بيانات السيارة والرخصة</h2>
-          <input
-            value={vehicleModel}
-            onChange={(e) => setVehicleModel(e.target.value)}
-            placeholder="نوع السيارة (مثال: تويوتا كورولا)"
-            className="w-full rounded-xl border border-slate-300 px-4 py-2.5 outline-none focus:border-rose-500"
-          />
-          <input
-            value={vehicleColor}
-            onChange={(e) => setVehicleColor(e.target.value)}
-            placeholder="لون السيارة"
-            className="w-full rounded-xl border border-slate-300 px-4 py-2.5 outline-none focus:border-rose-500"
-          />
-          <input
-            dir="ltr"
-            value={plateNo}
-            onChange={(e) => setPlateNo(e.target.value)}
-            placeholder="رقم اللوحة"
-            className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-center outline-none focus:border-rose-500"
-          />
-          <input
-            dir="ltr"
-            value={licenseNo}
-            onChange={(e) => setLicenseNo(e.target.value)}
-            placeholder="رقم رخصة القيادة"
-            className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-center outline-none focus:border-rose-500"
-          />
-          <button
-            disabled={busy || !vehicleModel || !plateNo}
-            className="w-full rounded-xl bg-rose-600 py-2.5 font-bold text-white disabled:opacity-50"
-          >
+        <form onSubmit={saveProfile} className="space-y-3 rounded-3xl border border-gold/20 bg-white p-4 shadow-gold-card">
+          <h2 className="font-display font-extrabold text-charcoal">بيانات السيارة والرخصة</h2>
+          <input value={vehicleModel} onChange={(e) => setVehicleModel(e.target.value)} placeholder="نوع السيارة (مثال: تويوتا كورولا)" className={inputClass} />
+          <input value={vehicleColor} onChange={(e) => setVehicleColor(e.target.value)} placeholder="لون السيارة" className={inputClass} />
+          <input dir="ltr" value={plateNo} onChange={(e) => setPlateNo(e.target.value)} placeholder="رقم اللوحة" className={`${inputClass} text-center`} />
+          <input dir="ltr" value={licenseNo} onChange={(e) => setLicenseNo(e.target.value)} placeholder="رقم رخصة القيادة" className={`${inputClass} text-center`} />
+          <GoldButton type="submit" disabled={busy || !vehicleModel || !plateNo} className="w-full">
             {busy ? '...' : 'إرسال للتوثيق'}
-          </button>
+          </GoldButton>
         </form>
       )}
 
       {approved && profile && (
-        <div className="rounded-2xl bg-white p-4 shadow-sm">
+        <div className="rounded-3xl border border-gold/20 bg-white p-4 shadow-gold-card">
           <div className="flex items-center justify-between">
-            <div className="text-sm text-slate-600">
-              <p>
+            <div className="text-sm text-charcoal">
+              <p className="font-semibold">
                 🚗 {profile.vehicleModel} · {profile.vehicleColor}
               </p>
-              <p className="text-xs text-slate-400" dir="ltr">
+              <p className="text-xs text-muted" dir="ltr">
                 {profile.plateNo}
               </p>
             </div>
             <button
               onClick={toggleAvailability}
-              className={`rounded-xl px-4 py-2 text-sm font-bold ${
-                profile.isAvailable ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'
+              className={`rounded-xl px-4 py-2 text-sm font-bold transition ${
+                profile.isAvailable
+                  ? 'bg-gradient-to-l from-gold to-gold-dark text-white shadow-gold-soft'
+                  : 'border border-[#e5dec9] bg-ivory-warm text-muted'
               }`}
             >
               {profile.isAvailable ? 'متاحة الآن' : 'غير متاحة'}
@@ -271,46 +240,32 @@ export default function DriverHome() {
       )}
 
       {approved && activeRide && (
-        <div className="rounded-2xl bg-white p-4 shadow-sm">
+        <div className="rounded-3xl border border-gold/20 bg-white p-4 shadow-gold-card">
           <div className="flex items-center justify-between">
-            <h2 className="font-bold text-slate-800">{RIDE_STATUS_LABELS[activeRide.status]}</h2>
-            <span className="text-sm font-bold text-rose-600">{formatIqd(activeRide.fareIqd)}</span>
+            <h2 className="font-display font-extrabold text-charcoal">{RIDE_STATUS_LABELS[activeRide.status]}</h2>
+            <span className="font-display text-sm font-black text-gold-dark">{formatIqd(activeRide.fareIqd)}</span>
           </div>
-          <p className="mt-1 text-xs text-slate-500">
-            المسافة: {activeRide.distanceKm} كم · الدفع نقداً من العميلة
-          </p>
+          <p className="mt-1 text-xs text-muted">المسافة: {activeRide.distanceKm} كم · الدفع نقداً من العميلة</p>
           <div className="mt-3 grid grid-cols-2 gap-2">
             {activeRide.status === 'accepted' && (
-              <button
-                onClick={() => updateStatus('arrived')}
-                disabled={busy}
-                className="col-span-2 rounded-xl bg-blue-600 py-2.5 font-bold text-white disabled:opacity-50"
-              >
+              <button onClick={() => updateStatus('arrived')} disabled={busy} className="col-span-2 rounded-xl bg-blue-600 py-2.5 font-bold text-white disabled:opacity-50">
                 وصلت لمكان الانطلاق
               </button>
             )}
             {activeRide.status === 'arrived' && (
-              <button
-                onClick={() => updateStatus('started')}
-                disabled={busy}
-                className="col-span-2 rounded-xl bg-emerald-600 py-2.5 font-bold text-white disabled:opacity-50"
-              >
+              <button onClick={() => updateStatus('started')} disabled={busy} className="col-span-2 rounded-xl bg-emerald-600 py-2.5 font-bold text-white disabled:opacity-50">
                 بدء الرحلة
               </button>
             )}
             {activeRide.status === 'started' && (
-              <button
-                onClick={() => updateStatus('completed')}
-                disabled={busy}
-                className="col-span-2 rounded-xl bg-rose-600 py-2.5 font-bold text-white disabled:opacity-50"
-              >
+              <GoldButton onClick={() => updateStatus('completed')} disabled={busy} className="col-span-2 py-2.5">
                 إنهاء الرحلة
-              </button>
+              </GoldButton>
             )}
             <button
               onClick={() => updateStatus('cancelled')}
               disabled={busy}
-              className="col-span-2 rounded-xl border border-red-200 py-2 text-sm text-red-600 hover:bg-red-50"
+              className="col-span-2 rounded-xl border border-red-200 py-2 text-sm font-bold text-red-600 transition hover:bg-red-50"
             >
               إلغاء الرحلة
             </button>
@@ -319,28 +274,28 @@ export default function DriverHome() {
       )}
 
       {approved && !activeRide && (
-        <div className="rounded-2xl bg-white p-4 shadow-sm">
-          <h2 className="mb-3 font-bold text-slate-800">طلبات قريبة</h2>
+        <div className="rounded-3xl border border-gold/20 bg-white p-4 shadow-gold-card">
+          <h2 className="mb-3 font-display font-extrabold text-charcoal">طلبات قريبة</h2>
           {openRides.length === 0 ? (
-            <p className="text-sm text-slate-400">لا توجد طلبات حالياً، ابقي متاحة ليصلك الطلب فوراً.</p>
+            <p className="text-sm text-muted">لا توجد طلبات حالياً، ابقي متاحة ليصلك الطلب فوراً.</p>
           ) : (
             <ul className="space-y-2">
               {openRides.map((r) => (
-                <li key={r.id} className="rounded-xl border border-slate-100 p-3">
+                <li key={r.id} className="rounded-xl border border-gold/20 bg-ivory p-3">
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-slate-600">
+                    <span className="font-semibold text-charcoal">
                       {r.distanceKm} كم · {formatIqd(r.fareIqd)}
                     </span>
                     <button
                       onClick={() => acceptRide(r.id)}
                       disabled={busy || !profile?.isAvailable}
-                      className="rounded-lg bg-rose-600 px-4 py-1.5 text-sm font-bold text-white disabled:opacity-50"
+                      className="rounded-lg bg-gradient-to-l from-gold to-gold-dark px-4 py-1.5 text-sm font-bold text-white shadow-gold-soft disabled:opacity-50"
                     >
                       قبول
                     </button>
                   </div>
                   {!profile?.isAvailable && (
-                    <p className="mt-1 text-xs text-amber-600">فعّلي الاتاحة أولاً لقبول الطلبات</p>
+                    <p className="mt-1 text-xs font-semibold text-gold-deep">فعّلي الاتاحة أولاً لقبول الطلبات</p>
                   )}
                 </li>
               ))}
@@ -349,7 +304,7 @@ export default function DriverHome() {
         </div>
       )}
 
-      {error && <p className="text-center text-sm text-red-600">{error}</p>}
+      {error && <p className="text-center text-sm font-semibold text-red-600">{error}</p>}
     </div>
   );
 }

@@ -1,0 +1,66 @@
+import { integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+
+export const users = sqliteTable('users', {
+  id: text('id').primaryKey(),
+  phone: text('phone').notNull().unique(),
+  name: text('name'),
+  role: text('role', { enum: ['customer', 'driver', 'admin'] }).notNull().default('customer'),
+  status: text('status', { enum: ['active', 'suspended'] }).notNull().default('active'),
+  createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+});
+
+export const otpCodes = sqliteTable('otp_codes', {
+  id: text('id').primaryKey(),
+  phone: text('phone').notNull(),
+  code: text('code').notNull(),
+  expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+  usedAt: integer('used_at', { mode: 'timestamp_ms' }),
+  createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+});
+
+export const driverProfiles = sqliteTable('driver_profiles', {
+  userId: text('user_id').primaryKey().references(() => users.id),
+  licenseNo: text('license_no'),
+  vehicleModel: text('vehicle_model'),
+  vehicleColor: text('vehicle_color'),
+  plateNo: text('plate_no'),
+  verificationStatus: text('verification_status', { enum: ['pending', 'approved', 'rejected'] })
+    .notNull()
+    .default('pending'),
+  isAvailable: integer('is_available', { mode: 'boolean' }).notNull().default(false),
+  lastLat: real('last_lat'),
+  lastLng: real('last_lng'),
+});
+
+export const rides = sqliteTable('rides', {
+  id: text('id').primaryKey(),
+  customerId: text('customer_id').notNull().references(() => users.id),
+  driverId: text('driver_id').references(() => users.id),
+  pickupLat: real('pickup_lat').notNull(),
+  pickupLng: real('pickup_lng').notNull(),
+  pickupLabel: text('pickup_label'),
+  dropoffLat: real('dropoff_lat').notNull(),
+  dropoffLng: real('dropoff_lng').notNull(),
+  dropoffLabel: text('dropoff_label'),
+  distanceKm: real('distance_km').notNull(),
+  fareIqd: integer('fare_iqd').notNull(),
+  status: text('status', {
+    enum: ['requested', 'accepted', 'arrived', 'started', 'completed', 'cancelled'],
+  })
+    .notNull()
+    .default('requested'),
+  cancelReason: text('cancel_reason'),
+  createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+  acceptedAt: integer('accepted_at', { mode: 'timestamp_ms' }),
+  startedAt: integer('started_at', { mode: 'timestamp_ms' }),
+  completedAt: integer('completed_at', { mode: 'timestamp_ms' }),
+});
+
+export const rideEvents = sqliteTable('ride_events', {
+  id: text('id').primaryKey(),
+  rideId: text('ride_id').notNull().references(() => rides.id),
+  status: text('status').notNull(),
+  lat: real('lat'),
+  lng: real('lng'),
+  createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+});

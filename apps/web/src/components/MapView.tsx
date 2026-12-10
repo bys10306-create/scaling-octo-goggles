@@ -1,0 +1,75 @@
+import { useEffect, useRef } from 'react';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import { BASRA_CENTER } from '../types';
+
+type LatLng = { lat: number; lng: number };
+
+type Props = {
+  pickup?: LatLng | null;
+  dropoff?: LatLng | null;
+  driver?: LatLng | null;
+  onMapClick?: (lat: number, lng: number) => void;
+  className?: string;
+};
+
+const LABELS = { pickup: 'الانطلاق', dropoff: 'الوجهة', driver: 'السائقة' } as const;
+const COLORS = { pickup: '#16a34a', dropoff: '#dc2626', driver: '#2563eb' } as const;
+
+export function MapView({ pickup, dropoff, driver, onMapClick, className }: Props) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<L.Map | null>(null);
+  const clickRef = useRef(onMapClick);
+  clickRef.current = onMapClick;
+  const markersRef = useRef<Partial<Record<'pickup' | 'dropoff' | 'driver', L.CircleMarker>>>({});
+
+  useEffect(() => {
+    if (!containerRef.current || mapRef.current) return;
+    const map = L.map(containerRef.current).setView(BASRA_CENTER, 13);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap',
+      maxZoom: 19,
+    }).addTo(map);
+    map.on('click', (e: L.LeafletMouseEvent) => clickRef.current?.(e.latlng.lat, e.latlng.lng));
+    mapRef.current = map;
+    return () => {
+      map.remove();
+      mapRef.current = null;
+      markersRef.current = {};
+    };
+  }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    const setMarker = (key: 'pickup' | 'dropoff' | 'driver', pos: LatLng | null | undefined) => {
+      const existing = markersRef.current[key];
+      if (!pos) {
+        if (existing) {
+          existing.remove();
+          delete markersRef.current[key];
+        }
+        return;
+      }
+      if (existing) {
+        existing.setLatLng([pos.lat, pos.lng]);
+      } else {
+        markersRef.current[key] = L.circleMarker([pos.lat, pos.lng], {
+          radius: 10,
+          color: COLORS[key],
+          fillColor: COLORS[key],
+          fillOpacity: 0.7,
+        })
+          .addTo(map)
+          .bindTooltip(LABELS[key]);
+      }
+    };
+
+    setMarker('pickup', pickup);
+    setMarker('dropoff', dropoff);
+    setMarker('driver', driver);
+  }, [pickup, dropoff, driver]);
+
+  return <div ref={containerRef} className={className ?? 'h-72 w-full rounded-xl'} />;
+}

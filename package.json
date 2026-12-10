@@ -1,0 +1,22 @@
+{
+  "name": "women-taxi",
+  "private": true,
+  "version": "0.1.0",
+  "description": "تكسي نسائي - منصة نقل مخصصة للنساء في البصرة",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev -w @taxi/api",
+    "dev:web": "npm run dev -w @taxi/web",
+    "db:push": "npm run db:push -w @taxi/api",
+    "db:seed": "npm run db:seed -w @taxi/api",
+    "build": "npm run build -w @taxi/api && npm run build -w @taxi/web"
+  },
+  "allowScripts": {
+    "better-sqlite3@13.2.0": true,
+    "esbuild@0.18.20": true,
+    "esbuild@0.25.12": true,
+    "esbuild@0.28.2": true
+  }
+}

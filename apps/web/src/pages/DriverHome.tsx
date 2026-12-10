@@ -175,7 +175,7 @@ export default function DriverHome() {
       <header className="flex items-center justify-between">
         <div>
           <h1 className="text-lg font-bold text-slate-800">لوحة السائقة 🚗</h1>
-          <p className="text-xs text-slate-500">{user?.name ?? user?.phone}</p>
+          <p className="text-xs text-slate-500">{user?.name ?? user?.phone} · حساب سائقة</p>
         </div>
         <button
           onClick={() => {

@@ -118,7 +118,7 @@ export default function CustomerHome() {
       <header className="flex items-center justify-between">
         <div>
           <h1 className="text-lg font-bold text-slate-800">تكسي نسائي</h1>
-          <p className="text-xs text-slate-500">أهلاً {user?.name ?? user?.phone}</p>
+          <p className="text-xs text-slate-500">أهلاً {user?.name ?? user?.phone} · حساب عميلة</p>
         </div>
         <button
           onClick={() => {

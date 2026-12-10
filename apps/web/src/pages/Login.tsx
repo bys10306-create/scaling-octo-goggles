@@ -10,6 +10,7 @@ export default function Login() {
   const [code, setCode] = useState('');
   const [devCode, setDevCode] = useState<string | null>(null);
   const [step, setStep] = useState<'phone' | 'code'>('phone');
+  const [pendingUser, setPendingUser] = useState<{ token: string; user: User } | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const { signIn } = useAuth();
@@ -32,6 +33,13 @@ export default function Login() {
     setBusy(false);
   }
 
+  function finish(res: { token: string; user: User }) {
+    signIn(res.token, res.user);
+    const path =
+      res.user.role === 'driver' ? '/driver' : res.user.role === 'admin' ? '/admin' : '/customer';
+    navigate(path, { replace: true });
+  }
+
   async function verify(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -41,10 +49,12 @@ export default function Login() {
         method: 'POST',
         body: { phone, code, role },
       });
-      signIn(res.token, res.user);
-      const path =
-        res.user.role === 'driver' ? '/driver' : res.user.role === 'admin' ? '/admin' : '/customer';
-      navigate(path, { replace: true });
+      if (res.user.role !== 'admin' && res.user.role !== role) {
+        // الرقم مسجل مسبقاً بنوع آخر - نطلبه تأكيداً بدل الدخول الصامت
+        setPendingUser(res);
+      } else {
+        finish(res);
+      }
     } catch (err) {
       setError((err as Error).message);
     }
@@ -78,6 +88,9 @@ export default function Login() {
                 </button>
               ))}
             </div>
+            <p className="text-center text-[11px] text-slate-400">
+              اختيار النوع يطبَّق عند أول تسجيل برقم جديد فقط
+            </p>
             <input
               dir="ltr"
               value={phone}
@@ -96,6 +109,26 @@ export default function Login() {
               التسجيل للنساء فقط · الدخول برقم هاتفك العراقي
             </p>
           </form>
+        ) : pendingUser ? (
+          <div className="space-y-3">
+            <p className="rounded-xl bg-amber-50 p-3 text-center text-sm text-amber-800">
+              هذا الرقم مسجّل مسبقًا كـ«{pendingUser.user.role === 'driver' ? 'سائقة' : 'عميلة'}»
+              ولا يتغيّر نوع الحساب بعد التسجيل.
+            </p>
+            <button
+              onClick={() => finish(pendingUser)}
+              className="w-full rounded-xl bg-rose-600 py-3 font-bold text-white transition hover:bg-rose-700"
+            >
+              المتابعة كـ{pendingUser.user.role === 'driver' ? 'سائقة' : 'عميلة'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setPendingUser(null)}
+              className="w-full text-sm text-slate-500"
+            >
+              رجوع
+            </button>
+          </div>
         ) : (
           <form onSubmit={verify} className="space-y-4">
             {devCode && (
@@ -123,6 +156,7 @@ export default function Login() {
                 setStep('phone');
                 setCode('');
                 setDevCode(null);
+                setPendingUser(null);
               }}
               className="w-full text-sm text-slate-500"
             >

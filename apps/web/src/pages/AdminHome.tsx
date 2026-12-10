@@ -19,9 +19,11 @@ export default function AdminHome() {
   const navigate = useNavigate();
   const [pending, setPending] = useState<PendingDriver[]>([]);
   const [rides, setRides] = useState<Ride[]>([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   async function load() {
+    setLoading(true);
     try {
       const [p, r] = await Promise.all([api<PendingDriver[]>('/drivers/pending'), api<Ride[]>('/rides/mine')]);
       setPending(p);
@@ -29,6 +31,7 @@ export default function AdminHome() {
     } catch (err) {
       setError((err as Error).message);
     }
+    setLoading(false);
   }
 
   useEffect(() => {
@@ -62,7 +65,9 @@ export default function AdminHome() {
 
       <section className="rounded-2xl bg-white p-4 shadow-sm">
         <h2 className="mb-3 font-bold text-slate-800">سائقات بانتظار التوثيق ({pending.length})</h2>
-        {pending.length === 0 ? (
+        {loading ? (
+          <p className="text-sm text-slate-400">جاري التحميل...</p>
+        ) : pending.length === 0 ? (
           <p className="text-sm text-slate-400">لا توجد طلبات توثيق جديدة.</p>
         ) : (
           <ul className="space-y-2">
@@ -98,7 +103,9 @@ export default function AdminHome() {
 
       <section className="rounded-2xl bg-white p-4 shadow-sm">
         <h2 className="mb-3 font-bold text-slate-800">آخر الرحلات</h2>
-        {rides.length === 0 ? (
+        {loading ? (
+          <p className="text-sm text-slate-400">جاري التحميل...</p>
+        ) : rides.length === 0 ? (
           <p className="text-sm text-slate-400">لا توجد رحلات بعد.</p>
         ) : (
           <div className="overflow-x-auto">

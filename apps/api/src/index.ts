@@ -11,6 +11,7 @@ import { rideRoutes } from './routes/rides.js';
 import { driverRoutes } from './routes/drivers.js';
 import { lineRoutes } from './routes/lines.js';
 import { safetyRoutes } from './routes/safety.js';
+import { ratingRoutes } from './routes/ratings.js';
 import { documentRoutes } from './routes/documents.js';
 import { publicRoutes } from './routes/public.js';
 import { setupRealtime } from './realtime.js';
@@ -29,6 +30,7 @@ await app.register(rideRoutes, { prefix: '/api/rides' });
 await app.register(driverRoutes, { prefix: '/api/drivers' });
 await app.register(lineRoutes, { prefix: '/api/lines' });
 await app.register(safetyRoutes, { prefix: '/api/safety' });
+await app.register(ratingRoutes, { prefix: '/api/ratings' });
 await app.register(documentRoutes, { prefix: '/api/documents' });
 await app.register(publicRoutes, { prefix: '/api/public' });
 

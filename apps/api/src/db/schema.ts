@@ -133,3 +133,13 @@ export const reports = sqliteTable('reports', {
   status: text('status', { enum: ['open', 'resolved'] }).notNull().default('open'),
   createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
 });
+
+export const ratings = sqliteTable('ratings', {
+  id: text('id').primaryKey(),
+  rideId: text('ride_id').notNull().references(() => rides.id),
+  raterId: text('rater_id').notNull().references(() => users.id),
+  rateeId: text('ratee_id').notNull().references(() => users.id),
+  stars: integer('stars').notNull(),
+  comment: text('comment'),
+  createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+});

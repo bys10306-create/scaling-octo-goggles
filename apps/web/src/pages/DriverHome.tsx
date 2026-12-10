@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { api, getToken } from '../api';
 import { useAuth } from '../auth';
 import { BrandHeader, GoldButton } from '../components/BrandHeader';
+import { alertUser, ensureNotificationPermission } from '../lib/notify';
 import { connectSocket, disconnectSocket, getSocket } from '../socket';
 import {
   ACTIVE_STATUSES,
@@ -44,6 +45,14 @@ export default function DriverHome() {
   const [reportReason, setReportReason] = useState(REPORT_REASONS[0]);
   const [reportDetails, setReportDetails] = useState('');
   const [reportDone, setReportDone] = useState(false);
+  const [history, setHistory] = useState<Ride[]>([]);
+  const [lastCompleted, setLastCompleted] = useState<Ride | null>(null);
+  const [stars, setStars] = useState(5);
+  const [ratingComment, setRatingComment] = useState('');
+  const [ratingDone, setRatingDone] = useState(false);
+  const [notifyOn, setNotifyOn] = useState(
+    typeof Notification !== 'undefined' && Notification.permission === 'granted',
+  );
 
   const watchRef = useRef<number | null>(null);
 
@@ -62,6 +71,7 @@ export default function DriverHome() {
     const socket = connectSocket();
     socket.on('ride:requested', (r: Ride) => {
       setOpenRides((prev) => (prev.some((x) => x.id === r.id) ? prev : [r, ...prev]));
+      alertUser('طلب رحلة جديد 🚕', 'يوجد طلب قريب منك، افتحي التطبيق لقبوله');
     });
     socket.on('ride:taken', ({ id }: { id: string }) => {
       setOpenRides((prev) => prev.filter((r) => r.id !== id));
@@ -72,6 +82,12 @@ export default function DriverHome() {
         if (!prev && r.driverId === user?.id && ACTIVE_STATUSES.includes(r.status)) return r;
         return prev;
       });
+      setHistory((prev) =>
+        prev.some((x) => x.id === r.id) ? prev.map((x) => (x.id === r.id ? r : x)) : [r, ...prev],
+      );
+      if (r.status === 'cancelled' && r.driverId === user?.id) {
+        alertUser('أُلغيت الرحلة', 'العميلة ألغت الرحلة');
+      }
     });
     return () => {
       disconnectSocket();
@@ -86,6 +102,7 @@ export default function DriverHome() {
     }
     api<Ride[]>('/rides/mine')
       .then((rows) => {
+        setHistory(rows);
         const active = rows.find((r) => ACTIVE_STATUSES.includes(r.status));
         if (active) setActiveRide(active);
       })
@@ -175,6 +192,12 @@ export default function DriverHome() {
         body: { status, reason: status === 'cancelled' ? 'ألغت السائقة الرحلة' : undefined },
       });
       setActiveRide(ACTIVE_STATUSES.includes(r.status) ? r : null);
+      if (r.status === 'completed') {
+        setLastCompleted(r);
+        setRatingDone(false);
+        setStars(5);
+        setRatingComment('');
+      }
       if (r.status === 'completed' || r.status === 'cancelled') {
         setSosConfirm(false);
         setSosSent(false);
@@ -251,13 +274,42 @@ export default function DriverHome() {
     }
   }
 
+  async function submitRating() {
+    if (!lastCompleted) return;
+    setError('');
+    try {
+      await api('/ratings', {
+        method: 'POST',
+        body: { rideId: lastCompleted.id, stars, comment: ratingComment },
+      });
+      setRatingDone(true);
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+
+  const pastRides = history.filter((r) => !ACTIVE_STATUSES.includes(r.status));
+
   const approved = profile?.verificationStatus === 'approved';
   const inputClass =
     'w-full rounded-xl border border-[#e5dec9] bg-ivory px-4 py-2.5 text-charcoal outline-none transition focus:border-gold';
 
   return (
     <div className="mx-auto flex min-h-full max-w-lg flex-col gap-4 p-4 pb-8 md:max-w-2xl">
-      <BrandHeader roleLabel="حساب سائقة" />
+      <BrandHeader
+        roleLabel="حساب سائقة"
+        right={
+          !notifyOn && typeof Notification !== 'undefined' ? (
+            <button
+              onClick={async () => setNotifyOn(await ensureNotificationPermission())}
+              title="تفعيل الإشعارات"
+              className="rounded-lg border border-gold/40 bg-champagne px-2 py-1 text-[11px] font-bold text-gold-deep"
+            >
+              🔔
+            </button>
+          ) : undefined
+        }
+      />
 
       <button
         onClick={() => navigate('/driver/lines')}
@@ -471,6 +523,32 @@ export default function DriverHome() {
         </div>
       )}
 
+      {approved && lastCompleted && !ratingDone && (
+        <div className="rounded-3xl border border-gold/30 bg-white p-4 shadow-gold-card">
+          <p className="text-center text-sm font-bold text-charcoal">قيّمي العميلة</p>
+          <div className="mt-1 flex justify-center gap-1 text-3xl" dir="ltr">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button key={n} onClick={() => setStars(n)} className={n <= stars ? 'text-gold' : 'text-[#d8d2c4]'}>
+                ★
+              </button>
+            ))}
+          </div>
+          <textarea
+            value={ratingComment}
+            onChange={(e) => setRatingComment(e.target.value)}
+            rows={2}
+            placeholder="ملاحظة (اختياري)"
+            className="mt-2 w-full rounded-lg border border-[#e5dec9] bg-ivory px-2 py-1.5 text-sm outline-none focus:border-gold"
+          />
+          <GoldButton onClick={submitRating} className="mt-2 w-full py-2 text-sm">
+            إرسال التقييم
+          </GoldButton>
+        </div>
+      )}
+      {approved && lastCompleted && ratingDone && (
+        <p className="text-center text-sm font-bold text-gold-dark">شكراً لتقييمك 💛</p>
+      )}
+
       {approved && !activeRide && (
         <div className="rounded-3xl border border-gold/20 bg-white p-4 shadow-gold-card">
           <h2 className="mb-3 font-display font-extrabold text-charcoal">طلبات قريبة</h2>
@@ -501,6 +579,29 @@ export default function DriverHome() {
           )}
         </div>
       )}
+
+      <details className="rounded-3xl border border-gold/20 bg-white p-4 shadow-gold-card">
+        <summary className="cursor-pointer font-display font-extrabold text-charcoal">
+          🧾 سجل رحلاتي ({pastRides.length})
+        </summary>
+        {pastRides.length === 0 ? (
+          <p className="mt-3 text-sm text-muted">لا توجد رحلات سابقة.</p>
+        ) : (
+          <ul className="mt-3 space-y-2">
+            {pastRides.slice(0, 10).map((r) => (
+              <li
+                key={r.id}
+                className="flex items-center justify-between rounded-xl border border-gold/15 bg-ivory px-3 py-2 text-xs"
+              >
+                <span className="font-bold text-charcoal">{RIDE_STATUS_LABELS[r.status]}</span>
+                <span className="text-muted">
+                  {r.distanceKm} كم · {formatIqd(r.fareIqd)} · {new Date(r.createdAt).toLocaleDateString('ar-IQ')}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </details>
 
       {error && <p className="text-center text-sm font-semibold text-red-600">{error}</p>}
     </div>
